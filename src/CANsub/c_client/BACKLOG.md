@@ -1,6 +1,6 @@
 # CANsub CIF backlog
 
-**Updated 2026-11-24.** Open items after the bench test with the CIF Manager (stage 3).
+**Updated 2026-12-01** (item 2.7 added). Open items after the bench test with the CIF Manager (stage 3).
 Sizes are estimates, not measured values.
 
 Priority: **1** = needed to close the plugin task, **2** = robustness, **3** = next tasks,
@@ -56,7 +56,8 @@ Types: **Test** = bench test or measurement, no code change. **LV** = LabVIEW ch
 | 2.4 | Automatic reconnect | LV | 1.5 d (0.5 d design) | 1 d | 2.5 d |
 | 2.5 | Bus Off test | Test | – | 4 h | 4 h |
 | 2.6 | Device clock offset log | Python + Test | 1 h | 2 h | 3 h |
-| | **Section 2** | | | | **about 4.5 d** |
+| 2.7 | Device ID check at the channel open | LV (small) + Test | 0.5 d | 2 h | 0.75 d |
+| | **Section 2** | | | | **about 5 d** |
 | 3.1 | Packaging of the native library | Build + LV (small) | 1.5 d | 0.5 d | 2 d |
 | 3.2 | Phase 2: reader and writer on one channel | LV; C possible (0 to 2 d) | 2.5 to 3.5 d (0.5 d design) | 1 d | 3.5 to 4.5 d |
 | 3.3 | Remove the remaining XNET items | LV | 0.5 d | 0.5 d | 1 d |
@@ -81,11 +82,11 @@ Types: **Test** = bench test or measurement, no code change. **LV** = LabVIEW ch
 | 5.10a | Single-channel monitor example | LV | 1 d | 0.5 d | 1.5 d |
 | 5.10b | Signal decode from a DBC file | C (2 d) + Python (0.5 d) + LV (1 d) | 3.5 d | 1 d | 4.5 d |
 | | **Section 5** | | | | **about 16 d** |
-| | **All items** | | | | **about 31 to 32 d** |
+| | **All items** | | | | **about 32 to 33 d** |
 
 **Split by type (all items):** C code about 2.5 d (5.3 and 5.10b), and 0 to 2 d more if Phase 2
 uses a C buffer. C build and installers about 1.5 d. Tests with no code change about 3 d.
-The remaining time, about 23 d, is LabVIEW work with its tests.
+The remaining time, about 24 d, is LabVIEW work with its tests.
 
 ---
 
@@ -209,6 +210,32 @@ The remaining time, about 23 d, is LabVIEW work with its tests.
 - **Done when:** the spread is known and stated with the latency numbers; add to report 2.3 if
   the spikes are real.
 
+### 2.7 Device ID check at the channel open (0.75 d)
+
+- **Why:** the device has no static IP address. CSS Electronics (2026-10-08): "Static IP is not
+  planned. Reservation is recommended." The address comes from DHCP. After a changed lease or a
+  swapped device, a rig can connect to the wrong CANsub with no error.
+- **Known (device documents, firmware 02.05.00; not tested on the bench):** each device has an
+  8-digit hexadecimal ID. `GET /api/info` returns it in the field `id`. The device also announces
+  the mDNS names `[ID]-eth.local` and `[ID]-usb.local`, and the TLS certificate contains these
+  names.
+- **Change:** an optional expected device ID in the configuration. At the channel open, call
+  `GET /api/info` one time (through `REST_Call_Paced.vi`) and compare `id` with the expected ID.
+  If they are different, do not open the channel and give a new error in the class range (5300 to
+  5399) with the two IDs in the message. With no expected ID, the behaviour is as today.
+- **Decision needed:** where the expected ID comes from. The CIF `CAN Port Configuration` has no
+  field for it. Option: an optional third part in the interface string, `host/channel/ID`
+  (`Parse Interface.vi`).
+- **Keep:** the DHCP reservation for the device (it uses the MAC address from `GET /api/info`).
+  The ID check does not find the device; it confirms that the address is the right device.
+- **Second step, optional (0.5 h test first):** connect by the mDNS name in place of the IP
+  address. Then a changed lease has no effect, and the host name check of item 5.7 is possible.
+  Not known: if NI Linux RT resolves `.local` names. Test: `ping [ID]-eth.local` on the PXIe.
+  mDNS operates only in one network segment.
+- **Relation:** uses the same REST call as item 5.5 (firmware record). Build the two together.
+- **Done when:** a channel open with the correct ID passes; with a wrong ID it gives the new
+  error and the channel state on the device stays `stopped`; with no ID it passes as today.
+
 ---
 
 ## 3. Next tasks
@@ -290,7 +317,7 @@ the notes in `COMMON_BUILD.md`. "B" numbers are the items in `API_BUILD.md`, sec
 | `GET /api/can/{ch}/phy` | read the settings back | not used | 5.2 |
 | `GET /api/can` | list of channels | not used | 5.6 |
 | `POST /api/can/{ch}/transmit`, `GET .../transmit`, `DELETE .../transmit/{id}`, `GET/PUT .../transmit/{id}/count` | periodic transmit sequences in the device | not used | 5.4 |
-| `GET /api/info` | device ID, hardware and firmware version, MAC | not used (not tested on firmware 02.05.00) | 5.5 |
+| `GET /api/info` | device ID, hardware and firmware version, MAC | not used (not tested on firmware 02.05.00) | 2.7, 5.5 |
 | `GET /api/time/ptp` | PTP master, state, offset | not used by the client; used by hand with `curl` | 5.5 |
 | `GET /api/time` | device time | not used | 5.5 |
 | `PUT /api/time` | set the device time | **never**: it stops PTP until a power cycle | – |

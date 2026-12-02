@@ -94,8 +94,15 @@ AddOutputFilter chunkFilter
 		<Property Name="target.webservices.SecurityAPIKey" Type="Str">PqVr/ifkAQh+lVrdPIykXlFvg12GhhQFR8H9cUhphgg=:pTe9HRlQuMfJxAG6QCGq7UvoUpJzAzWGKy5SbZ+roSU=</Property>
 		<Property Name="target.webservices.ValidTimestampWindow" Type="Int">15</Property>
 		<Item Name="Tests" Type="Folder">
+			<Item Name="SubVIs" Type="Folder">
+				<Item Name="Latency Summary.vi" Type="VI" URL="../SubVIs/Latency Summary.vi"/>
+			</Item>
+			<Item Name="Typedefs" Type="Folder">
+				<Item Name="Latency Summary.ctl" Type="VI" URL="../Typedef/Latency Summary.ctl"/>
+			</Item>
 			<Item Name="Test CAN Status.vi" Type="VI" URL="../Test CAN Status.vi"/>
 			<Item Name="Test Open Close.vi" Type="VI" URL="../Test Open Close.vi"/>
+			<Item Name="Test Same Channel.vi" Type="VI" URL="../Test Same Channel.vi"/>
 			<Item Name="Test Status Rate.vi" Type="VI" URL="../Test Status Rate.vi"/>
 			<Item Name="Test Streaming.vi" Type="VI" URL="../Test Streaming.vi"/>
 		</Item>
