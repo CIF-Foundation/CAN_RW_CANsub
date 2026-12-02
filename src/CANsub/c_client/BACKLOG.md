@@ -1,6 +1,6 @@
 # CANsub CIF backlog
 
-**Updated 2026-12-01** (item 2.7 added). Open items after the bench test with the CIF Manager (stage 3).
+**Updated 2026-12-01** (item 2.7 added; item 3.2 changed to the combined plugin). Open items after the bench test with the CIF Manager (stage 3).
 Sizes are estimates, not measured values.
 
 Priority: **1** = needed to close the plugin task, **2** = robustness, **3** = next tasks,
@@ -59,11 +59,11 @@ Types: **Test** = bench test or measurement, no code change. **LV** = LabVIEW ch
 | 2.7 | Device ID check at the channel open | LV (small) + Test | 0.5 d | 2 h | 0.75 d |
 | | **Section 2** | | | | **about 5 d** |
 | 3.1 | Packaging of the native library | Build + LV (small) | 1.5 d | 0.5 d | 2 d |
-| 3.2 | Phase 2: reader and writer on one channel | LV; C possible (0 to 2 d) | 2.5 to 3.5 d (0.5 d design) | 1 d | 3.5 to 4.5 d |
+| 3.2 | Phase 2: read and write on one channel (combined plugin; class part done) | LV | 3 to 4 d | 1.5 to 2 d | 4.5 to 6 d remain |
 | 3.3 | Remove the remaining XNET items | LV | 0.5 d | 0.5 d | 1 d |
 | 3.4 | Clock pair, `Publish Clock` | LV | 1 d (0.5 d design) | 0.5 d | 1.5 d |
 | 3.5 | VI package from `main` after the merge | None | – | – | – |
-| | **Section 3** | | | | **8 to 9 d** |
+| | **Section 3** | | | | **9 to 10.5 d** |
 | 4.1 | Writer transport time | Test | – | 0.5 h | 0.5 h |
 | 4.2 | Neutral default interface address | LV (small) | 0.5 h | 0.5 h | 1 h |
 | 4.3 | `Last Error` in the CAN status | C + LV | with 5.3 | with 5.3 | – |
@@ -82,11 +82,11 @@ Types: **Test** = bench test or measurement, no code change. **LV** = LabVIEW ch
 | 5.10a | Single-channel monitor example | LV | 1 d | 0.5 d | 1.5 d |
 | 5.10b | Signal decode from a DBC file | C (2 d) + Python (0.5 d) + LV (1 d) | 3.5 d | 1 d | 4.5 d |
 | | **Section 5** | | | | **about 16 d** |
-| | **All items** | | | | **about 32 to 33 d** |
+| | **All items** | | | | **about 33 to 35 d** |
 
-**Split by type (all items):** C code about 2.5 d (5.3 and 5.10b), and 0 to 2 d more if Phase 2
-uses a C buffer. C build and installers about 1.5 d. Tests with no code change about 3 d.
-The remaining time, about 24 d, is LabVIEW work with its tests.
+**Split by type (all items):** C code about 2.5 d (5.3 and 5.10b); Phase 2 needs no C code.
+C build and installers about 1.5 d. Tests with no code change about 3 d.
+The remaining time, about 26 to 28 d, is LabVIEW work with its tests.
 
 ---
 
@@ -251,15 +251,36 @@ The remaining time, about 24 d, is LabVIEW work with its tests.
   build; installers `.ipk` (NI Linux RT), NSIS (Windows), `.deb` (Ubuntu); dependency in the VI
   package. `CIF_BUILD.md`, step R10.
 
-### 3.2 Phase 2: reader and writer on the same CANsub channel (3 to 5 d)
+### 3.2 Phase 2: read and write on the same CANsub channel (4.5 to 6 d remain)
 
 - **Why:** the device permits one WebSocket for each channel, so today one plugin uses one
   channel.
-- **Known since 2026-11-23:** the two plugins run in one process (the default plugin loader of
-  the CIF Manager). So a shared connection inside the class is possible (one owner of the
-  WebSocket, hand-over of frames to the second user).
-- **Start:** `ARCHITECTURE.md`, section 7 ("Shared ownership"), and `CIF_BUILD.md`.
-- **To define:** the behaviour when the owner stops first.
+- **Decision 2026-11-24 (replaces the shared connection):** one new plugin,
+  `Plugin_CAN_ReaderWriter_CANsub`, reads and writes with one class object in one loop. The
+  reader plugin and the writer plugin do not change. `CIF_BUILD.md`, section 6, row P2.
+- **Done 2026-12-01:**
+  - Class: `Reads In Loop`, `Core\Start Reader Writer.vi`, `Write.vi`, `Initialize.vi`.
+  - Class test `Tests\Test Same Channel.vi`: passed with a 1 ms read limit. `PLUGIN_TEST.md`,
+    "Same-channel test of the class".
+  - Plugin repo (local, not pushed): copy of the writer plugin with the new names; new proto
+    (`Statistics` with `read_timeouts`, `read_frames`, `fifo_write_timeouts`); gRPC code
+    generated and all callers relinked.
+- **Remaining work:**
+  - Plugin `Logic.vi` with the combined loop (guard time 1.5 ms, read limit 1 ms), output CAN
+    FIFO for the received frames, and counters. The plugin must count `write_frames` and
+    `read_frames` from `number written` and `number read`: the class has one counter
+    (`Total Frames RW`) for the two directions.
+  - The 3 new statistics elements in the plugin class, `gRPC Server.vi`, the wrapper and the UI.
+  - `Prepare.vi` with `Start Reader Writer.vi`; configuration (filter, `Echo TX`, frames to read).
+  - Test helpers; tests from source; 1 h run with the CIF Manager.
+  - VI package 0.1.0.4 with the class change.
+- **Open questions from the class test:**
+  - Read limit 0: 3 of 6000 echoes were not read (cause not known). Not seen with 1 ms in 7000
+    frames. Look at the echo count in the 1 h run.
+  - Test with an external CAN node. The peer of the class test was on the same device, so its
+    frames can be in phase with the 0.5 ms WebSocket interval.
+  - Mean send time error +46 us against -0.8 us of the writer plugin (cause not known).
+  - Rates above 243 frames in each second were not tested.
 
 ### 3.3 Remove the remaining XNET items from the plugins (1 d)
 

@@ -1,6 +1,6 @@
 # CANsub work: status checkpoint
 
-**Updated 2026-11-23.** Read this file first if the work moves to a different person or PC. It
+**Updated 2026-12-01.** Read this file first if the work moves to a different person or PC. It
 tells you the state, where each thing is, and how to continue. The step list with the status is
 in `README.md`, "Where you are", and in `CIF_BUILD.md`, section 6.
 
@@ -17,12 +17,14 @@ in `README.md`, "Where you are", and in `CIF_BUILD.md`, section 6.
 | Save version | all libraries, classes, VIs and controls are in LabVIEW 2021 format |
 | VI package | `VIPM\CAN RW CANsub.vipb`, version 0.1.0, builds with LabVIEW 2021 (64-bit) |
 | Reader and writer plugins (separate repos) | tested on the target: from source (stage 1, stage 2) and as packed libraries with the CIF Manager, 1 h, no lost frame (stage 3). Results and latency: `PLUGIN_TEST.md` |
+| Same-channel mode of the class (branch `feature/cansub-rw-same-channel`) | done and tested on the PXIe (2026-12-01): `Start Reader Writer.vi`, `Reads In Loop`, `Tests\Test Same Channel.vi`. Results: `PLUGIN_TEST.md`, "Same-channel test of the class". Not in a VI package yet (next: 0.1.0.4) |
+| Combined plugin `Plugin_CAN_ReaderWriter_CANsub` (new repo, local only) | names, proto and gRPC code done; the code is still the writer code. Open: `Logic.vi`, statistics, UI, tests. `BACKLOG.md`, item 3.2 |
 
 ## 2. Next steps (in order)
 
-1. Open items of stage 3 (`BACKLOG.md`, section 1).
-2. Packaging of the native library: name, install path, installers (`CIF_BUILD.md`, R10).
-3. Phase 2: reader and writer on the same channel (shared connection).
+1. Combined plugin for read and write on the same channel (`BACKLOG.md`, item 3.2).
+2. Open items of stage 3 (`BACKLOG.md`, section 1).
+3. Packaging of the native library: name, install path, installers (`CIF_BUILD.md`, R10).
 
 ## 3. Open items that can block
 
@@ -59,6 +61,7 @@ in `README.md`, "Where you are", and in `CIF_BUILD.md`, section 6.
 - API: caller-owned frame buffers (`CANsub_Frames`), abstract `CANsub_Channel` + `CANsub_DirectChannel`, `Write_Frame` + `Write_Echo`.
 - No packed library for the API; applications and plugins use the source libraries (installed by the VI package).
 - CIF: one class `CAN RW CANsub.lvclass` (child of `CAN_RW_CORE`); the plugins only replace the class. Interface string `<host>/<channel>`. Phase 1 = one plugin per channel.
+- Phase 2 (decided 2026-11-24): read and write on the same channel with one combined plugin and one class object (`Start Reader Writer.vi`), not with a shared connection between two plugins. Loop rule: write has priority; read the socket with a 1 ms limit only when the next send time is more than 1.5 ms away. A read limit of 0 gave worse values in the test.
 - Edit the class in this repo only, not in the installed `vi.lib` copy. A fix needs a new package build and install.
 
 ## 7. Device rules found by test

@@ -354,3 +354,72 @@ recorded). The FIFO depth of 64 is probable from the rate, not confirmed.
 - Memory test: load and unload the plugins some times and read the RSS.
 - Cause of the two slow frames in the reader path.
 - Test with a REST server that stops; start of four plugins at the same moment.
+
+## Same-channel test of the class (2026-12-01)
+
+This is a test of the class, not of a plugin. It was done before the work on the combined plugin
+`Plugin_CAN_ReaderWriter_CANsub`, to see if one loop can send on time and read on the same channel.
+
+### What the test VI does
+
+`src\Tests\Test Same Channel.vi`, run from source on the PXIe:
+
+- Object A (channel 1, opened with `Start Reader Writer.vi`, `Echo TX` on) sends one frame
+  (ID 0x100) at each planned time and reads in the same loop. The payload is the planned time.
+  The echo of each frame gives the **send time error**: bus time minus planned time.
+- Object B (channel 2, opened with `Start Writer.vi`) sends one frame (ID 0x200) at a different
+  period from a second loop. These frames give the **read latency** of A: time of the read on the
+  PXIe minus bus time.
+- Loop of A: if the next send time is less than `guard (us)` away, sleep to the send time
+  (`Sleep Until Future Time.vi`, `wake offset (us)`) and call `Write`. Else call `Read` with
+  `read timeout (ms)`.
+- `Tests\SubVIs\Latency Summary.vi` gives minimum, median, 99 %, 99.9 %, maximum and mean.
+
+### Setup
+
+CANsub.4 firmware 02.05.00, CH1 connected to CH2, PXIe-8862. A: 1 frame each 10 ms. B: 1 frame
+each 7 ms. `guard (us)` 1500, `wake offset (us)` 100. CAN FD mode, 500 kbit/s and 2 Mbit/s; the
+frames are classic frames with 8 data bytes. Clocks: the PXIe and the device are clients of the
+same PTP master; PXIe `offsetFromMaster` 35 ns; device `offset_ns` 11,841 before run 1, 3,340
+before run 2, -1,008 after run 2. No reading after run 3.
+
+Before the runs: `Test Streaming.vi` passed as before (the reader and writer modes are not
+changed). The two channels were `stopped` before each run.
+
+### Result: PASS with the 1 ms read limit
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| `frames to send` / `read timeout (ms)` | 1000 / 1 | 6000 / 1 | 6000 / 0 |
+| `error out` | no error | no error | no error |
+| `sent` / `echo count` | 1000 / 1000 | 6000 / 6000 | 6000 / **5997** |
+| `peer sent` / `rx count` | 1428 / 1428 | 8571 / 8571 | 8571 / 8571 |
+| `Total Frames RW` / `Frames Filtered` | 3428 / 0 | 20571 / 0 | 20568 / 0 |
+| Send time error (us): min / median / mean | 20 / 61 / 68 | -0.9 / 44 / 46 | 34 / 41 / 47 |
+| Send time error (us): 99 % / 99.9 % / max | 100 / 113 / 483 | 80 / 99 / 491 | 275 / 439 / 582 |
+| Read latency (us): min / median / mean | 304 / 355 / 449 | 319 / 358 / 435 | 316 / 595 / 637 |
+| Read latency (us): 99 % / 99.9 % / max | 863 / 1,175 / 1,346 | 859 / 868 / 1,357 | 1,689 / 1,779 / 2,064 |
+
+### Findings
+
+- With `read timeout (ms)` = 1, no frame was lost in 7000 sent and 9999 received frames.
+- The send time stays good: 99.9 % of the frames are less than 0.1 ms late. One frame in each run
+  was about 0.49 ms late.
+- Read latency with the 1 ms limit: median 0.36 ms, 99.9 % 0.87 ms, maximum 1.36 ms.
+- `read timeout (ms)` = 0 is worse in each value, and 3 of 6000 echoes were not read. The cause
+  is not known. Use 1 ms.
+- Confirmed by the counts: `Echo TX` gives the TX acknowledgements to `Read`; an empty `Filter`
+  accepts all frames; `Parse Next Socket CAN.vi` moves to the next packet when it gets the same
+  array again (the pcap class keeps an offset, so start each batch with a fresh class value).
+- Derived from run 2 (mean, median, 99 %), not measured directly: the read latency has two
+  groups, near 0.36 ms and near 0.86 ms (about 16 % of the frames). The step of 0.5 ms is the
+  WebSocket send interval of the device.
+
+### Limits
+
+- The peer is on the same device. Its frames can be in phase with the 0.5 ms send interval, so
+  the read latency distribution for an external node can be different.
+- Short runs (10 s and 62 s) at 243 frames in each second in total.
+- The mean send time error is +46 us; the writer plugin measured -0.8 us in stage 3. The cause is
+  not known. The clock offsets were below 12 us.
+- The 3 echoes that were not read with read limit 0 are not explained.
