@@ -281,6 +281,24 @@ The remaining time, about 26 to 28 d, is LabVIEW work with its tests.
     frames can be in phase with the 0.5 ms WebSocket interval.
   - Mean send time error +46 us against -0.8 us of the writer plugin (cause not known).
   - Rates above 243 frames in each second were not tested.
+- **Design of the plugin loop (agreed 2026-12-01):** the loop waits on the CAN channel (1 ms read
+  limit) and polls the input FIFO with timeout 0. Two CIF channels: `CAN_Frames_TX` (input) and
+  `CAN_Frames_RX` (output, 46 frames for each message). Limit: a message must be in the input FIFO
+  about 2.5 ms before its send time (1 ms poll + 1.5 ms guard time); a later message is not lost,
+  it is sent up to about 1 ms late. The guard time will be tuned by test.
+- **Follow-up items, not in version 1:**
+  - **Two loops on one connection** (removes the lead time limit and the guard window of the read
+    path): a reader loop that waits on the socket and a writer loop that waits on the input FIFO.
+    First step: Test V1 of `ARCHITECTURE.md`, section 9 (TCP Read and TCP Write on one TLS
+    connection from two loops). Then divide the class object between the two loops. Several days,
+    no detailed estimate.
+  - **U8 monitor** (the UI view of the last received frames, as in the reader plugin): the reader
+    subVI `Update U8 Monitor DVR.vi`, 3 class data elements, the monitor gRPC service, the UI
+    display VI. 0.5 to 1 d.
+  - **External clock:** with clock conversion on, version 1 does no read while a message waits
+    for its send time. Correct with `External Clock to System Clock.vi` in the guard check.
+  - **Output FIFO depth:** 63 messages in the first build. Find the limit of the CIF FIFO and make
+    it larger.
 
 ### 3.3 Remove the remaining XNET items from the plugins (1 d)
 
