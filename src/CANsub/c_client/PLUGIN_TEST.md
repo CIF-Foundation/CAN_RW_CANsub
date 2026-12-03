@@ -1,4 +1,116 @@
-# Plugin tests on the PXIe (R7, R8, R9)
+# Plugin tests on the PXIe
+
+**Status 2026-12-03.** The combined plugin `Plugin_CAN_ReaderWriter_CANsub` is the one CANsub
+plugin. It passed the tests from source and the 1 h test with the CIF Manager (first section
+below). The reader plugin and the writer plugin are deprecated. Their test steps and results
+(stages 1 to 3) stay in this file as history. The copy of this file from before the decision is
+in `archive\2026-12-03_before_combined_plugin_only\`.
+
+Bench: CANsub.4 at `192.168.0.49`, CH1 and CH2 connected with a loopback cable. PXIe-8862 at
+`192.168.0.42`.
+
+## Combined plugin (current)
+
+Repo: `Plugin_CAN_ReaderWriter_CANsub`, branch `feature/cansub-rw-same-channel`. Class package:
+`CAN RW CANsub` 0.1.0.4. All values in this section are measured if not marked differently.
+
+### Setup
+
+| Item | Value |
+|---|---|
+| Plugin | CH1 (`Interface` = `192.168.0.49/1`), sends one frame each 10 ms and reads on the same channel. Two CIF channels: `CAN_Frames_TX` (input), `CAN_Frames_RX` (output) |
+| Second node | `cansub_send.py` on CH2, 7 ms period (7.07 ms real). It acknowledges the frames of the plugin and gives it frames to read |
+| Bench project | `Tests\CANsub ReaderWriter Bench Test.lvproj` (7 plugin libraries under the real-time target) |
+| Test VI | `Tests\Test Helpers\Latency ReaderWriter.vi`. It sets `Echo TX` in the plugin configuration, starts the plugin, writes messages with `T_Out` = now + `Offset (ns)`, reads the output FIFO, and stops the plugin when the frame count is complete |
+| Counters of the test VI | `sent`, `dropped` (FIFO write that timed out), `echo count` (identifier of the sent frame and 8 data bytes), `id match count` (identifier of the sent frame), `other count` |
+
+How the latency is measured: as in "How the latency is measured" of stage 3 below. The echo of a
+sent frame gives the writer path (`t_bus` - `T_Out`), the reader path (`T0` - `t_bus`) and the
+full loop (`T0` - `T_Out`). A frame of the second node gives the "other reader path".
+
+### Sequence rules
+
+1. Start the plugin (`Launch.vi` from source, or a load with the CIF Manager; do not start it).
+   Then run the test VI. Then start the sender in the 10 s delay of the test VI. A sender that
+   starts before the plugin opens CH1 gets no acknowledge; its frames collect in the device and
+   go out as a burst when CH1 opens.
+2. Read `GET /api/time/ptp` before and after each run. A device clock offset moves the writer
+   path and the reader path by the same amount in opposite directions. The full loop does not
+   change. No NTP on the PTP master during the session (`BACKLOG.md`, item 2.6).
+3. The deployment from the bench project saves test helper files in 2025 format. Commit before
+   the session and use `git checkout -- .` after it.
+
+### Result from source (2026-12-02): PASS
+
+Smoke test with `Channel Read Write.vi`: the loop sends and reads; `Read CAN FIFO.vi` with
+timeout 0 gets 10 messages in each second with no FIFO read time-out and no drop.
+
+Lead time 100 ms, 6000 frames, values in us:
+
+| Run | Echoes | Writer path median / 99 % / max | Full loop median / 99 % / 99.9 % / max |
+|---|---|---|---|
+| 2 (sender started first) | 5689 | -10 / 233 / 492 | 679 / 834 / 841 / 1293 |
+| 3 (correct sequence) | 6000 | not valid (device clock offset of about 240 us) | 681 / 833 / 968 / 1471 |
+
+Lead time runs, 1000 frames each, device clock offset below 3.2 us, values in us:
+
+| Lead time | Echoes | Writer path median / 99 % / max | Full loop median / 99 % / max |
+|---|---|---|---|
+| 5 ms | 1000 | -8 / 5 / 410 | 717 / 834 / 889 |
+| 3 ms | 1000 | -5 / 6 / 320 | 662 / 844 / 950 |
+| 2 ms | 1000 | -6 / 17 / 49 | 645 / 833 / 1281 |
+| 1 ms | 1000 | 39 / 276 / 364 | 742 / 937 / 1290 |
+
+- The lead time limit is between 1 ms and 2 ms. At 1 ms no frame is lost; frames are up to
+  0.36 ms late.
+- The maximum at 5 ms and 3 ms is one late wake of the plugin in each run (`Wake Error` max
+  418 us and 323 us).
+- Run 2: 311 of 6000 echoes were not in the echo count. Not seen again. The test VI had no
+  `id match count` then. Closed after the 1 h run with no missing echo (`BACKLOG.md`, section 4, item 3.12).
+
+### Result with the CIF Manager, 1 h (2026-12-03): PASS
+
+Packed library `CAN_ReaderWriter_CANsub_Plugin.1.0.0.lvlibp` (library version 1.0.0.1), loaded by
+the CIF Manager. `Frames to send` 360000, lead time 100 ms. NTP off on the PTP master.
+
+| Criterion | Value |
+|---|---|
+| Echoes | `sent` = `echo count` = `id match count` = 360,000 |
+| Drops and errors | `dropped` 0, `FIFO Drops` 0, `ACK Errors` 0, `cif_error.log` empty |
+| Other frames received | 510,477 |
+| CH1 in five readings | `error_active`, all error counters 0, 241 to 242 frames in each second |
+| Device clock, six readings | -1,750 to +758 ns |
+
+| Path (us) | Median | 99 % | 99.9 % | Max |
+|---|---|---|---|---|
+| Writer path | -6.7 | 234 | 271 | 31,343 |
+| Reader path, echoes | 684 | 841 | 853 | 1,746 |
+| Full loop | 680 | 834 | 943 | 31,711 |
+| Reader path, other frames | 568 | 1,036 | 1,817 | 32,351 |
+
+- One stall of 31 ms: `Wake Error` max 31,277 us, `Period` max 41,073 us. No frame was lost.
+  Cause not known (`BACKLOG.md`, item 1.5).
+- Observed, not examined: RSS of the plugin loader process went up by about 2 MB each 10 min
+  (1,270,932 kB to 1,279,892 kB) and was 1,269,660 kB after the unload (`BACKLOG.md`, item 1.4).
+- `frame_count` of CH1 after the stop was 51 less than the frames that the test VI received.
+
+### Limits
+
+- The second node is on the same device (`BACKLOG.md`, item 3.10).
+- 100 sent and 141 received frames in each second; higher rates are not tested (item 3.11).
+- Read only and write only use of the combined plugin were not run as separate tests. Derived
+  from the loop design: with no message in the input FIFO the loop only reads, and with no
+  frame on the bus it only sends.
+- Not in the combined plugin: the U8 monitor of the reader plugin (item 3.7), reads during a
+  wait with the external clock (item 3.8), a count of the transmit acknowledgements (item 4.4).
+
+---
+
+# History: reader plugin and writer plugin (deprecated 2026-12-03)
+
+The sections below are the record of the two deprecated plugins (steps R7, R8, R9). They are
+not maintained. The stage 3 facts about the CIF Manager and the latency method also apply to
+the combined plugin.
 
 **Status 2026-11-20:** stage 1 (reader plugin alone) passed with package 0.1.0.2. Stage 2 (writer
 and reader together) passed on 2026-11-20 after a restart of the device.
@@ -20,7 +132,7 @@ a loopback cable.
   python-can-cansub. Frame k has the ID `0x100 + k mod 4`, and the data is k as 8 bytes,
   big-endian.
 
-## Bench project (used by all stages)
+## Bench project of the reader and writer plugins (history)
 
 `Plugin_CAN_Reader_CANsub\Tests\CANsub Plugins Bench Test.lvproj` holds the reader and the writer
 plugin under one real-time target, so that one project deploys all test VIs. The two plugin repos
@@ -52,7 +164,7 @@ saved in the editor format, not in 2021 format; at close use **Don't Save - All*
 plugins only in their own test projects, under My Computer. Close the other plugin projects
 before you connect this one to the target.
 
-## Stage 1: reader plugin alone
+## Stage 1: reader plugin alone (history)
 
 The sender owns CH1. The reader plugin owns CH2. Use the reader `Launch.vi` and the reader
 `Channel Read Write.vi` of the bench project. (The first pass of this stage, 2026-11-20, used the
@@ -156,7 +268,7 @@ changed). The packet time in the raw bytes was 1795184259.494787 s (TAI); the di
 Execute maximum 101 ms (the 100 ms read timeout). `x-y` showed -1.7E+18 (not a useful value with
 this class).
 
-## Stage 2: writer and reader together
+## Stage 2: writer and reader together (history)
 
 The writer test helper sends the frames of its `CAN Data` control to the writer plugin every
 100 ms. The writer plugin sends them on CH1 (`TX Interface` = `192.168.0.49/1`). The reader
@@ -238,7 +350,7 @@ the device is restarted. Rule: after each stop of the REST server, restart the d
 Phase 1 limits of the plugins: `Publish Clock` is ignored (backlog B16), `One Shot` has no
 effect, `GetDevices` returns an empty list, `SetInterfaceBlink` returns an error status.
 
-## Stage 3 (R9): bench test with the CIF Manager
+## Stage 3 (R9): bench test with the CIF Manager (history; reader and writer plugins)
 
 **Status 2026-11-23: done, see the result below.** Decisions: the CIF Manager loads the reader and the writer
 plugin; the test helpers feed the writer and read the reader (no third plugin). Latency to
@@ -355,7 +467,7 @@ recorded). The FIFO depth of 64 is probable from the rate, not confirmed.
 - Cause of the two slow frames in the reader path.
 - Test with a REST server that stops; start of four plugins at the same moment.
 
-## Same-channel test of the class (2026-12-01)
+## Same-channel test of the class (2026-12-01; not history: the combined plugin uses this class mode)
 
 This is a test of the class, not of a plugin. It was done before the work on the combined plugin
 `Plugin_CAN_ReaderWriter_CANsub`, to see if one loop can send on time and read on the same channel.

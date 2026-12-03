@@ -1,6 +1,8 @@
 # CANsub work: status checkpoint
 
-**Updated 2026-12-01.** Read this file first if the work moves to a different person or PC. It
+**Updated 2026-12-03.** **Decision 2026-12-03:** the combined plugin `Plugin_CAN_ReaderWriter_CANsub` is the one CANsub plugin. The reader plugin and the writer plugin are deprecated; no more work is planned on them. What happens to their repos and open pull requests is not decided (`BACKLOG.md`, item 3.15). The copy of this file from before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
+
+Read this file first if the work moves to a different person or PC. It
 tells you the state, where each thing is, and how to continue. The step list with the status is
 in `README.md`, "Where you are", and in `CIF_BUILD.md`, section 6.
 
@@ -15,23 +17,25 @@ in `README.md`, "Where you are", and in `CIF_BUILD.md`, section 6.
 | Connection-loss detection (TCP keepalive, error 5203 with cause) | done and tested |
 | Class `CAN RW CANsub.lvclass` (child of `CAN_RW_CORE`) | done and tested on the PXIe: open/close, streaming, CAN status |
 | Save version | all libraries, classes, VIs and controls are in LabVIEW 2021 format |
-| VI package | `VIPM\CAN RW CANsub.vipb`, version 0.1.0, builds with LabVIEW 2021 (64-bit) |
-| Reader and writer plugins (separate repos) | tested on the target: from source (stage 1, stage 2) and as packed libraries with the CIF Manager, 1 h, no lost frame (stage 3). Results and latency: `PLUGIN_TEST.md` |
-| Same-channel mode of the class (branch `feature/cansub-rw-same-channel`) | done and tested on the PXIe (2026-12-01): `Start Reader Writer.vi`, `Reads In Loop`, `Tests\Test Same Channel.vi`. Results: `PLUGIN_TEST.md`, "Same-channel test of the class". Not in a VI package yet (next: 0.1.0.4) |
-| Combined plugin `Plugin_CAN_ReaderWriter_CANsub` (new repo, local only) | names, proto and gRPC code done; the code is still the writer code. Open: `Logic.vi`, statistics, UI, tests. `BACKLOG.md`, item 3.2 |
+| VI package | `VIPM\CAN RW CANsub.vipb`, builds with LabVIEW 2021 (64-bit). Installed package: 0.1.0.4 (with the same-channel mode) |
+| Reader and writer plugins (separate repos) | **deprecated 2026-12-03.** Last state: tested on the target: from source (stage 1, stage 2) and as packed libraries with the CIF Manager, 1 h, no lost frame (stage 3). Results and latency: `PLUGIN_TEST.md` |
+| Same-channel mode of the class (branch `feature/cansub-rw-same-channel`) | done and tested on the PXIe (2026-12-01): `Start Reader Writer.vi`, `Reads In Loop`, `Tests\Test Same Channel.vi`. Results: `PLUGIN_TEST.md`, "Same-channel test of the class". In VI package 0.1.0.4 |
+| Combined plugin `Plugin_CAN_ReaderWriter_CANsub` (new repo, local only) | **the one CANsub plugin.** Built and tested (2026-12-03): from source, and as packed library 1.0.0 with the CIF Manager, 1 h, 360,000 sent frames, all echoes received, no drop, no error; full loop median 680 us, 99.9 % 943 us. Results: `PLUGIN_TEST.md`, "Combined plugin". Open: documents, push, pull request (`BACKLOG.md`, item 3.2) |
 
 ## 2. Next steps (in order)
 
-1. Combined plugin for read and write on the same channel (`BACKLOG.md`, item 3.2).
-2. Open items of stage 3 (`BACKLOG.md`, section 1).
-3. Packaging of the native library: name, install path, installers (`CIF_BUILD.md`, R10).
+1. Combined plugin: documents, push, pull request (`BACKLOG.md`, item 3.2).
+2. The other priority 1 items of `BACKLOG.md`: the gaps of the combined plugin against the two deprecated plugins (items 3.6, 3.7, 3.8, 4.4), loader memory (1.4), stalls (1.5), input FIFO depth (1.3).
+3. Decision about the reader and writer plugin repos and pull requests (`BACKLOG.md`, item 3.15).
+4. Packaging of the native library: name, install path, installers (`CIF_BUILD.md`, R10).
 
 ## 3. Open items that can block
 
 | Item |
 |---|
 | Native library name and install path (`libcansub_codec.so` in `/usr/local/lib` today; the repo skeleton expects `libcansub_lv_wrapper.so` in `/usr/lib/cif/`) |
-| Answered 2026-11-23: the reader plugin and the writer plugin run in one LabVIEW process (the default plugin loader of the CIF Manager) |
+| Answered 2026-11-23: all plugins that are loaded with an empty loader process name run in one LabVIEW process (the default plugin loader of the CIF Manager) |
+| Reader and writer plugin repos and pull requests: not decided (`BACKLOG.md`, item 3.15) |
 
 ## 4. Where each thing is
 
@@ -54,19 +58,22 @@ in `README.md`, "Where you are", and in `CIF_BUILD.md`, section 6.
 | Target | NI PXIe-8862, NI Linux RT, LabVIEW 2025 |
 | Certificate on the target | `/home/lvuser/cansub_root_cert.crt` |
 | PTP client on the target (manual start, hardware mode) | `ptp4l -i eno0 -s -m` and `phc2sys -s eno0 -c CLOCK_REALTIME -w -m` |
+| PTP master | a PC with `ptp4l -H` and `phc2sys -s CLOCK_REALTIME -c <interface>`. For a latency test: no NTP on this PC during the session (`BACKLOG.md`, item 2.6) |
 | Bit rates used | 500 kbit/s nominal, 2 Mbit/s data, sample points 80 % |
 
 ## 6. Decisions that stay valid
 
 - API: caller-owned frame buffers (`CANsub_Frames`), abstract `CANsub_Channel` + `CANsub_DirectChannel`, `Write_Frame` + `Write_Echo`.
 - No packed library for the API; applications and plugins use the source libraries (installed by the VI package).
-- CIF: one class `CAN RW CANsub.lvclass` (child of `CAN_RW_CORE`); the plugins only replace the class. Interface string `<host>/<channel>`. Phase 1 = one plugin per channel.
+- CIF: one class `CAN RW CANsub.lvclass` (child of `CAN_RW_CORE`); a plugin only replaces the class. Interface string `<host>/<channel>`. One plugin instance for each channel.
 - Phase 2 (decided 2026-11-24): read and write on the same channel with one combined plugin and one class object (`Start Reader Writer.vi`), not with a shared connection between two plugins. Loop rule: write has priority; read the socket with a 1 ms limit only when the next send time is more than 1.5 ms away. A read limit of 0 gave worse values in the test.
+- One plugin (decided 2026-12-03): the combined plugin is the one CANsub plugin, for read only, write only, and the two together. The reader plugin and the writer plugin are deprecated. Reasons: the three plugins were copies of the same code, and a reader and a writer on the same channel cannot work (one WebSocket for each channel). The gaps of the combined plugin against the two plugins are priority 1 in `BACKLOG.md` (items 3.6, 3.7, 3.8, 4.4).
 - Edit the class in this repo only, not in the installed `vi.lib` copy. A fix needs a new package build and install.
 
 ## 7. Device rules found by test
 
 - One WebSocket client per channel.
+- Do not use `frame_count` of `GET /api/can/{ch}` after the stop as a reference count (measured: 27, 108 and 51 frames less than the frames that were received, in three runs). Use the counters of the test helper.
 - The device sends one WebSocket message per channel every 0.5 ms (fixed in firmware 02.05.00).
 - Never `PUT /api/time` (it stops PTP). `t_dev` is UTC.
 - A channel that sends must also be read (one transmit acknowledgement per frame).
