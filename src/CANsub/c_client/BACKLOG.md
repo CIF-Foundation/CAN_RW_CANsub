@@ -58,7 +58,6 @@ before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 
 | Pri | ID | Item | Status | Type | Create | Test | Total |
 |---|---|---|---|---|---|---|---|
-| 1 | 1.3 | Depth of the input FIFO `CAN_Frames_TX` | Open | Test (read the source) | – | 0.5 h | 0.5 h |
 | 1 | 1.4 | Memory of the plugin loader process | Open | Test | – | 0.5 d | 0.5 d |
 | 1 | 1.5 | Cause of the stalls (7, 17 and 31 ms) | Open | LV (small) + Test | 1 h | 1 to 3 h | 2 to 4 h |
 | 1 | 3.2 | Combined plugin: documents, push, pull request | In work | None | 1 to 2 d | – | 1 to 2 d |
@@ -78,11 +77,11 @@ before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 | 3 | 3.3 | Remove the remaining XNET items and old names | Open | LV | 0.5 d | 0.5 d | 1 d |
 | 3 | 3.4 | Clock pair, `Publish Clock` | Decision | LV | 1 d (0.5 d design) | 0.5 d | 1.5 d |
 | 3 | 3.5 | VI package from `main` after the merge | Open | None | – | – | – |
-| 3 | 3.9 | Depth of the output FIFO | Open | Test (question to the CIF owner) | not estimated | – | – |
 | 3 | 3.10 | Test with an external CAN node | Open | Test | not estimated | – | – |
 | 3 | 3.11 | Rates above 243 frames/s | Open | Test | not estimated | – | – |
 | 3 | 3.13 | `FIFO Write Timeouts` counter | Decision | LV (small) | not estimated | – | – |
 | 3 | 3.15 | Reader and writer plugin repos and pull requests | Decision | None | – | – | – |
+| 3 | 3.17 | FIFO sizes of the two channels (message size and depth) | Open | LV (small) + Test | 1 h | 3 h | 0.5 d |
 | 4 | 4.1 | Transport time of the send path | Open | Test | – | 0.5 h | 0.5 h |
 | 4 | 4.2 | Neutral default interface address | Open | LV (small) | 0.5 h | 0.5 h | 1 h |
 | 4 | 4.3 | `Last Error` in the CAN status | Open | C + LV | with 5.3 | with 5.3 | – |
@@ -105,18 +104,6 @@ is about 0.5 d of the total (5.3).
 ---
 
 ## 2. Details of the open items
-
-### 1.3 Depth of the input FIFO `CAN_Frames_TX` (0.5 h)
-
-- **Status:** Open.
-- **Why:** the rule "send rate x lead time must be below the depth" needs the real depth. A
-  write to a full FIFO is dropped with no error.
-- **Known:** observed with the writer plugin (2026-11-23): 64 frames/s reached the bus with a
-  lead time of 1 s, which points to 64 elements. Not confirmed. The combined plugin has the same
-  input channel construction (read from the VIs).
-- **To do:** read `Create Test Channels.vi` and `Link Test Channels.vi` in the combined plugin
-  repo (`Tests\Test Helpers\SubVIs\`), then the FIFO create VIs in the CIF core source.
-- **Done when:** the depth and where it is set are in `PLUGIN_TEST.md`, with the rule.
 
 ### 1.4 Memory of the plugin loader process (0.5 d)
 
@@ -397,14 +384,6 @@ is about 0.5 d of the total (5.3).
   plugin requirements.
 - **Done when:** the plugin requirements name the published version.
 
-### 3.9 Combined plugin: depth of the output FIFO (not estimated)
-
-- **Status:** Open.
-- **Why:** 63 messages are full after 63 ms if the consumer does not read.
-- **Known:** `Max Msg/FIFO` = 63 in the first build. The limit of a CIF FIFO is not known.
-- **To do:** ask the CIF owner for the limit, or test it. Then make the depth larger.
-- **Done when:** the limit is known and the depth is set.
-
 ### 3.10 Combined plugin: test with an external CAN node (not estimated)
 
 - **Status:** Open.
@@ -442,6 +421,50 @@ is about 0.5 d of the total (5.3).
 - **To do:** decide: close the pull requests with no merge, or merge them as the tested state.
   Then add a deprecation note to the two READMEs that points to the combined plugin.
 - **Done when:** the decision is recorded here and the READMEs have the note.
+
+### 3.17 FIFO sizes of the two channels (0.5 d)
+
+- **Status:** Open. Replaces item 3.9.
+- **Why:** two default settings of the CIF channels can limit a user: 120 bytes for one message
+  to the input channel, and 64 messages that can wait in each FIFO. Priority 3, not 1: a
+  publisher with larger values gets a larger FIFO (see "Known"), so the defaults do not block a
+  user. Larger values in the plugin remove the dependence on the publisher.
+- **Known:** read from the source, not tested (`PLUGIN_TEST.md`, "FIFO depth of the CIF
+  channels"):
+  - A message is one FIFO element with one or more pcap packets; each packet is one CAN frame.
+    A classic frame with 8 data bytes is 32 bytes, a CAN FD frame with 64 data bytes is 88
+    bytes. `T_Out` is one send time for the whole message.
+  - Message size (`Max Bytes/Msg`): `CAN_Frames_TX` has 0, which gives the default of 120 bytes:
+    3 classic frames or 1 large CAN FD frame. What happens with a larger message is not known.
+    `CAN_Frames_RX` has 88 x 46 = 4048 bytes.
+  - The publisher of a channel makes the FIFO from its own definition, and at the link the
+    larger of the publisher value and the subscriber value is used (derived from
+    `Adjust FIFO Size.vi`, not tested). So the 120 bytes and the 64 slots apply only when the
+    publisher also uses the defaults, as the test helper does.
+  - Cases with more than one frame in a message: a model step that sends a group of frames
+    with one send time, a replay from a file, or the output of a reader (up to 46 frames)
+    linked to the input of this plugin.
+  - Depth (`Max Msg/FIFO`): `CAN_Frames_TX` has 0, which gives the default of 50; `CAN_Frames_RX`
+    has 63. The FIFO gets 2^ceil(log2(`Max Msg/FIFO` + 1)) slots, so the two FIFOs have 64
+    slots. If 63 or 64 messages can wait is not known.
+  - Effect of the depth: send rate x lead time must be below 64 messages, and the output FIFO
+    is full after 64 ms with no consumer.
+  - The two settings are constants in `Common\SubVIs\Channels.vi` of the plugin. At the link,
+    the larger of the publisher value and the subscriber value is used, if the channel is not
+    connected yet (`Adjust FIFO Size.vi`).
+  - No upper limit was found in the CIF channel VIs. The limit of the CIPC library was not
+    read.
+- **To do:**
+  1. Test with the values of today: one message with 2 CAN FD frames of 64 data bytes to
+     `CAN_Frames_TX`. Record the result (error, cut message, or drop).
+  2. Test with the values of today: 100 messages in each second with a lead time of 1 s. The
+     `dropped` count of `Latency ReaderWriter.vi` shows if 63 or 64 messages can wait.
+  3. Decide the new values. Proposal: `CAN_Frames_TX` with 88 x 46 bytes and 255 messages;
+     `CAN_Frames_RX` with 255 messages. Ask the CIF owner if a limit applies.
+  4. Change the constants in `Channels.vi`, build, and do the two tests again.
+- **Done when:** a message with 46 large frames is sent with no loss, the new depth is
+  confirmed by the test of step 2, and the values and the rule for the sender are in
+  `PLUGIN_TEST.md`.
 
 ### 4.1 Transport time of the send path (0.5 h)
 
@@ -616,3 +639,5 @@ for REST (5.7).
 | 1.6 | Device `frame_count` low after the stop | 2026-12-03 | Seen again (27, 108 and 51 frames low). Rule added: do not use `frame_count` after the stop as a reference count | `HANDOFF.md`, section 7 |
 | 3.12 | Echoes not counted (3 of 6000 in a class test with read limit 0; 311 of 6000 in one plugin run from source) | 2026-12-03 | Closed: not seen again in six runs from source and in the 1 h run (360,000 echoes of 360,000 sent). The cause of the two events is not known | `PLUGIN_TEST.md`, "Combined plugin" |
 | 5.10a, 5.10b | Single-channel monitor example; signal decode from a DBC file | 2026-12-03 | Removed from this backlog: the work is done elsewhere | – |
+| 1.3 | Depth of the input FIFO `CAN_Frames_TX` | 2026-12-03 | Read from the source: 64 slots (default `Max Msg/FIFO` = 50, made 2^6 = 64 by the create VI) and 120 bytes for each message. Set in `Common\SubVIs\Channels.vi` of the plugin (0 = default) and in `Check and Override Channel Configuration.vi` of the CIF CAN FIFO. Rule: send rate x lead time must be below 64. Not confirmed by a test: if 63 or 64 messages can wait | `PLUGIN_TEST.md`, "FIFO depth of the CIF channels" |
+| 3.9 | Combined plugin: depth of the output FIFO | 2026-12-03 | Closed, not done: now part of item 3.17, which has the depth and the message size of the two channels | this file |

@@ -94,6 +94,33 @@ the CIF Manager. `Frames to send` 360000, lead time 100 ms. NTP off on the PTP m
   (1,270,932 kB to 1,279,892 kB) and was 1,269,660 kB after the unload (`BACKLOG.md`, item 1.4).
 - `frame_count` of CH1 after the stop was 51 less than the frames that the test VI received.
 
+### FIFO depth of the CIF channels (read from the source, 2026-12-03)
+
+Sources: `Common\SubVIs\Channels.vi` and `Tests\Test Helpers\SubVIs\Link Test Channels.vi` of the
+plugin repo; `Check and Override Channel Configuration.vi` (CAN FIFO), `Create.vi` (U8 FIFO) and
+`Adjust FIFO Size.vi` of the repo `CIF_Channels_Core`. Not confirmed by a test.
+
+| Channel | `Max Msg/FIFO` in `Channels.vi` | Slots in the FIFO | `Max Bytes/Msg` | Back-pressure |
+|---|---|---|---|---|
+| `CAN_Frames_TX` (input) | 0 = default of the CAN FIFO = 50 | 64 | 0 = default = 120 | True |
+| `CAN_Frames_RX` (output) | 63 | 64 | 88 x 46 = 4048 | False |
+
+- The create VI gives the FIFO 2^ceil(log2(`Max Msg/FIFO` + 1)) slots. So 50 becomes 64, and 63
+  stays 64. This agrees with the 64 frames in each second that reached the bus with a lead time
+  of 1 s (writer plugin, 2026-11-23). If 63 or 64 messages can wait is not known.
+- **Rule for the sender:** send rate x lead time must be below 64 messages. Examples: 100
+  messages in each second with a lead time of 100 ms needs 10 slots; with 1 s it needs 100 and
+  messages are dropped. A write to the full input FIFO with a time-out of 0 is dropped with no
+  error, so the sender must read `timed out?`.
+- **Where the depth is set:** the publisher of a channel makes the FIFO from its own channel
+  definition. At the link, the definition of the subscriber is sent as an override, and
+  `Adjust FIFO Size.vi` makes the FIFO again with the larger of the two values, if the channel is
+  not connected yet. So a larger `Max Msg/FIFO` for `CAN_Frames_TX` in `Channels.vi` of the
+  plugin makes the input FIFO larger for each publisher.
+- **Finding, derived, not tested:** `Max Bytes/Msg` of the input FIFO is 120. One CAN FD frame
+  with 64 data bytes is 88 bytes as a pcap packet, so one message holds one such frame. What
+  happens with a larger message is not known. This limit applies only when the publisher of the channel also uses the default: a publisher with a larger `Max Bytes/Msg` gets a larger FIFO (derived, not tested). The test and the change of the sizes are `BACKLOG.md`, item 3.17.
+
 ### Limits
 
 - The second node is on the same device (`BACKLOG.md`, item 3.10).
