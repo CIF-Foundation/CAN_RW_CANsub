@@ -337,10 +337,16 @@ is about 0.5 d of the total (5.3).
      a new error in the class range (5300 to 5399) with the two IDs in the message. With no
      expected ID, the behaviour is as today.
   3. Keep the DHCP reservation for the device. The ID check does not find the device; it
-     confirms that the address is the right device.
+     confirms that the address is the right device. The plan for the reservation is a draft of
+     2026-12-02 in the company repo `CANsub`, `network\CANsub-IP-reservation.md`: the PXIe is the
+     DHCP server (`dnsmasq`), with one configuration file for a direct connection (one PXIe port
+     for each device) and one for a switch (reservation by MAC address). The configuration
+     files are not tested on a target.
   4. Optional second step (0.5 h test first): connect by the mDNS name in place of the IP
      address. Not known: if NI Linux RT resolves `.local` names. Test: `ping [ID]-eth.local` on
-     the PXIe. mDNS operates only in one network segment.
+     the PXIe. mDNS operates only in one network segment. The reservation plan has the rule
+     "connect by IP address, not by the `-eth.local` name", so this step needs a change of that
+     rule.
   5. Build together with item 5.5 (same REST call).
 - **Done when:** a channel open with the correct ID passes; with a wrong ID it gives the new
   error and the channel state on the device stays `stopped`; with no ID it passes as today.
