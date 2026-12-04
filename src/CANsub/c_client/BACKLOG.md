@@ -78,7 +78,6 @@ before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 | 3 | 3.4 | Clock pair, `Publish Clock` | Decision | LV | 1 d (0.5 d design) | 0.5 d | 1.5 d |
 | 3 | 3.5 | VI package from `main` after the merge | Open | None | – | – | – |
 | 3 | 3.10 | Test with an external CAN node | Open | Test | not estimated | – | – |
-| 3 | 3.11 | Rates above 243 frames/s | Open | Test | not estimated | – | – |
 | 3 | 3.13 | `FIFO Write Timeouts` counter | Decision | LV (small) | not estimated | – | – |
 | 3 | 3.15 | Reader and writer plugin repos and pull requests | Decision | None | – | – | – |
 | 3 | 3.17 | FIFO sizes of the two channels (message size and depth) | Open | LV (small) + Test | 1 h | 3 h | 0.5 d |
@@ -151,6 +150,9 @@ is about 0.5 d of the total (5.3).
 - **Why:** removes the lead time limit (1 to 2 ms) and the guard window of the read path.
   With no writer plugin, this limit applies to each user who sends.
 - **Known:** concurrent read and write on one TLS connection is not tested.
+  - Measured 2026-12-04: with a send period of 1 ms the plugin sends all frames, but it reads
+    almost nothing (8 echoes of 60,000): no read fits between two sends that are less than the
+    guard time apart. A send period of 2 ms works. Two loops remove this limit too.
 - **To do:** first Test V1 of `ARCHITECTURE.md`, section 9 (TCP Read and TCP Write on one TLS
   connection from two loops). Then a reader loop that waits on the socket and a writer loop
   that waits on the input FIFO; divide the class object between the two loops.
@@ -224,6 +226,17 @@ is about 0.5 d of the total (5.3).
   - Build 1.0.0.3 has the instrument: Monitor Doubles 1 to 4 = maximum duration of the status
     call (us), time of the last call above 2 ms (seconds of the day), count of calls above 2 ms,
     duration of the last such call (us).
+  - Measured 2026-12-04: the one stall of the 8 h run is in the same second as a `curl`
+    reading of the test monitor (01:58:15 UTC). In the frame rate test, slow calls of 29.1 ms
+    and 18.6 ms came about 2.5 s after the start, when the sender connected to channel 2, and
+    one of 13.0 ms came in a run with manual `curl` readings (3 frames late).
+  - Measured 2026-12-04 in a proof run with 46 probe GET calls on new TLS connections: the one
+    slow status call of the run (3.0 ms) is inside a probe call; no slow call in the half of
+    the run with no probe. So a second REST client does slow the status call. One GET call has
+    a small effect that occurs only sometimes (1 of 46). The delays of 13 to 29 ms were seen
+    with clients that do more (a channel open, two calls one after the other). What makes a
+    delay large is not known. In real use the second client can be a second plugin instance
+    that opens a channel on the same device.
 - **To do:**
   1. Design. Options: (a) a second loop in the plugin that owns the status call and gives the
      last status to `Logic.vi` with no wait; (b) a call in two parts in the class: send the
@@ -271,6 +284,9 @@ is about 0.5 d of the total (5.3).
   (`REST_Call_Paced.vi`, used in `CANsub_REST_Setup.vi`). Two plugins at the same time gave no
   fault (deprecated reader and writer plugins, 2026-11-23). Four were not tested; the bench has
   two channels in loopback.
+  - Derived from the stall analysis of 2026-12-04 (item 3.18): the open of a channel by one
+    instance probably slows the status calls of the instances that run. Measure this in the
+    test: read Monitor Doubles 3 and 4 of an instance that runs while a second one starts.
 - **To do:** connect channels 3 and 4 (a second loopback cable). Start four instances of the
   combined plugin together, one for each channel, 10 times.
 - **Done when:** 10 starts of four instances give no REST fault and no entry in
@@ -414,16 +430,13 @@ is about 0.5 d of the total (5.3).
 - **Why:** in all tests the second sender was on the same device, so its frames can be in phase
   with the 0.5 ms WebSocket interval.
 - **Known:** not tested.
+  - First step done on 2026-12-04: the frame rate test was repeated with the sender on a
+    Windows PC (a second machine, but the same CANsub: channel 2). The results were equal or a
+    little worse than with the sender on the PXIe, so the sender load on the PXIe is not a
+    limit (`PLUGIN_TEST.md`, "Frame rate test"). A sender that is not a CANsub channel is
+    still not tested.
 - **To do:** a latency run with a sender that is not a CANsub channel.
 - **Done when:** the latency table of that run is in `PLUGIN_TEST.md`.
-
-### 3.11 Combined plugin: rates above 243 frames/s (not estimated)
-
-- **Status:** Open.
-- **Why:** the tests had 100 sent and 143 received frames in each second.
-- **Known:** not tested.
-- **To do:** runs at higher rates in the two directions; find where frames are late or lost.
-- **Done when:** the rate limit is stated in `PLUGIN_TEST.md`.
 
 ### 3.13 Combined plugin: `FIFO Write Timeouts` counter (not estimated)
 
@@ -666,3 +679,4 @@ for REST (5.7).
 | 1.3 | Depth of the input FIFO `CAN_Frames_TX` | 2026-12-03 | Read from the source: 64 slots (default `Max Msg/FIFO` = 50, made 2^6 = 64 by the create VI) and 120 bytes for each message. Set in `Common\SubVIs\Channels.vi` of the plugin (0 = default) and in `Check and Override Channel Configuration.vi` of the CIF CAN FIFO. Rule: send rate x lead time must be below 64. Not confirmed by a test: if 63 or 64 messages can wait | `PLUGIN_TEST.md`, "FIFO depth of the CIF channels" |
 | 3.9 | Combined plugin: depth of the output FIFO | 2026-12-03 | Closed, not done: now part of item 3.17, which has the depth and the message size of the two channels | this file |
 | 1.5 | Cause of the stalls (7, 17 and 31 ms) | 2026-12-04 | Cause found with an 8 h run: the REST status call in `Logic.vi` blocks the send and read loop. One call took 20.9 ms, and the two frames with a send time in it were 18.95 ms and 10.2 ms late. The 0.6 ms of a normal call makes the small tail. The correction is item 3.18. Not known: why the device answered slowly | `PLUGIN_TEST.md`, "Stall analysis" |
+| 3.11 | Combined plugin: rates above 243 frames/s | 2026-12-04 | Tested with 60 s runs. No frame lost up to 3000 frames/s on the bus (79 % bus load) with 500 sent frames/s: full loop median 0.55 to 0.94 ms, 99 % 1.4 to 1.9 ms, maximum 2.1 to 3.4 ms. A send period of 1 ms fails: the plugin sends but does not read (item 3.6). Not tested: send rates between 500 and 1000/s, CAN FD frames | `PLUGIN_TEST.md`, "Frame rate test" |

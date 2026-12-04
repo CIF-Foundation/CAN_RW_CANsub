@@ -141,6 +141,60 @@ manual reading is necessary:
 nohup sh -c 'for i in $(seq 1 50); do date -u; curl -m 5 -sk https://<device>/api/can/1; echo; curl -m 5 -sk https://<device>/api/time/ptp; echo; ps aux | grep lvrt | grep -v grep; echo ---; sleep 600; done' > run_monitor.log 2>&1 &
 ```
 
+### Frame rate test (2026-12-04)
+
+Plugin build 1.0.0.3 loaded by the CIF Manager. A paced sender on channel 2 (rate exact, from
+a fixed schedule), run on the PXIe (runs P) or on a Windows PC (runs W). 500 kbit/s, lead time
+20 ms, 60 s for each run. All values measured; one run for each line.
+
+`sent` = `echo count` and `dropped` = 0 in all runs but P4. Values in us.
+
+| Run | Plugin sends/s | Bus: frames/s, load | Echoes of sent | Writer path median / 99 % | Full loop median / 99 % / max |
+|---|---|---|---|---|---|
+| P1 | 200 | 343, 9 % | 12,000 of 12,000 | -8 / 4 | 772 / 829 / 1,355 |
+| P2 | 333 | 475, 13 % | 20,000 of 20,000 | -6 / 28 | 487 / 833 / 2,381 |
+| P3 | 500 | 643, 18 % | 30,000 of 30,000 | -5 / 7 | 461 / 679 / 3,377 |
+| P4 | 1000 (real 948) | 1,091, 32 % | 8 of 60,000 | not valid | not valid |
+| P5 | 200 | 700, 18 % | 12,000 of 12,000 | -5 / 25 | 445 / 494 / 12,931 |
+| P6 | 333 | 1,334, 35 % | 20,000 of 20,000 | 26 / 34 | 498 / 512 / 1,508 |
+| P7 | 500 | 2,500, 66 % | 30,000 of 30,000 | 86 / 244 | 605 / 1,357 / 2,143 |
+| P8 | 500 | 3,000, 79 % | 30,000 of 30,000 | 158 / 274 | 937 / 1,899 / 2,085 |
+| W3 | 500 | 642, 18 % | 30,000 of 30,000 | -7 / 123 | 447 / 1,315 / 3,413 |
+| W6 | 333 | 604 to 1,573 | 20,000 of 20,000 | -3 / 274 | 473 / 1,012 / 2,960 |
+| W7 | 500 | 2,490, 66 % | 30,000 of 30,000 | 39 / 292 | 552 / 1,937 / 3,353 |
+| W8 | 500 | 2,923, 77 % | 30,000 of 30,000 | 85 / 336 | 584 / 1,941 / 2,379 |
+
+- **Receive side:** no frame lost up to 3000 frames in each second on the bus.
+- **Send period of 1 ms (P4):** the plugin sent all frames (the sender received 60,000), but it
+  read only 1,072 frames. With a send period below the guard time (1.5 ms) the loop has no time
+  for a read between two sends (derived). A send period of 2 ms works. Rates between 500 and
+  1000 sends in each second were not tested.
+- **Bus load:** the writer path median goes up with the bus load. The plugin frame (extended
+  identifier) waits for the bus behind the sender frames (derived).
+- **A small negative writer path** is correct: the plugin wakes `Wake Offset (us)` = 100 before
+  the planned send time, and the frame is on the bus a few microseconds before that time.
+- **Sender machine:** the W runs are equal or a little worse than the P runs, so the sender
+  load on the PXIe is not a limit. The Windows sender sends in bursts at high rates (sends up
+  to 13 ms late). On the PXIe the sender and the test VI use the same clock and keep a fixed
+  phase, so the P values are probably a little too good (derived).
+- **P5, maximum 12.9 ms:** one slow status call of 13.0 ms; 3 frames were late. See below.
+
+**Slow status calls and a second REST client.** The one stall of the 8 h run (01:58:15.563 UTC)
+is in the same second as a `curl` reading of the monitor script (01:58:15). In P4 and W7, slow
+calls of 29.1 ms and 18.6 ms came about 2.5 s after the start, when the sender connected to
+channel 2. Derived, not proven by a direct test: the device answers a status call slowly when a
+second client makes a TLS connection or REST calls at the same time. Rule for latency tests: no
+REST calls to the device from other clients during the measurement, or record their times.
+
+**Proof run (2026-12-04).** One run of 120 s at 200 sends in each second. In the second half a
+script made 46 GET calls to `/api/can/1`, one each 1.3 s, each on a new TLS connection (78 ms
+for each call). Measured: no slow status call in the first half. One slow status call (3.0 ms)
+in the second half, and it is inside one of the probe calls; the frame in it was 1.7 ms late.
+The chance of this match by accident is about 3.5 %. So a second REST client does slow the
+status call, but one GET call has a small effect that occurs only sometimes (1 of 46 calls).
+The delays of 13 to 29 ms were seen with clients that do more (a channel open, or two calls
+one after the other). What makes a delay large is not known.
+
 ### FIFO depth of the CIF channels (read from the source, 2026-12-03)
 
 Sources: `Common\SubVIs\Channels.vi` and `Tests\Test Helpers\SubVIs\Link Test Channels.vi` of the
