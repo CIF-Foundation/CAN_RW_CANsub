@@ -20,13 +20,13 @@ in `README.md`, "Where you are", and in `CIF_BUILD.md`, section 6.
 | VI package | `VIPM\CAN RW CANsub.vipb`, builds with LabVIEW 2021 (64-bit). Installed package: 0.1.0.4 (with the same-channel mode) |
 | Reader and writer plugins (separate repos) | **deprecated 2026-12-03.** Last state: tested on the target: from source (stage 1, stage 2) and as packed libraries with the CIF Manager, 1 h, no lost frame (stage 3). Results and latency: `PLUGIN_TEST.md` |
 | Same-channel mode of the class (branch `feature/cansub-rw-same-channel`) | done and tested on the PXIe (2026-12-01): `Start Reader Writer.vi`, `Reads In Loop`, `Tests\Test Same Channel.vi`. Results: `PLUGIN_TEST.md`, "Same-channel test of the class". In VI package 0.1.0.4 |
-| Combined plugin `Plugin_CAN_ReaderWriter_CANsub` (new repo, local only) | **the one CANsub plugin.** Built and tested (2026-12-03): from source, and as packed library 1.0.0 with the CIF Manager, 1 h, 360,000 sent frames, all echoes received, no drop, no error; full loop median 680 us, 99.9 % 943 us. Results: `PLUGIN_TEST.md`, "Combined plugin". Open: documents, push, pull request (`BACKLOG.md`, item 3.2) |
+| Combined plugin, repo `CIF-Foundation/Plugin_CAN_ReaderWriter_CANsub` (the former writer repo, renamed 2026-12-04) | **the one CANsub plugin. In pull request 3 since 2026-12-04** (https://github.com/CIF-Foundation/Plugin_CAN_ReaderWriter_CANsub/pull/3), branch `feature/cansub-rw-same-channel`, 21 commits. Built and tested (2026-12-03): from source, and as packed library 1.0.0 with the CIF Manager, 1 h, 360,000 sent frames, all echoes received, no drop, no error; full loop median 680 us, 99.9 % 943 us. Results: `PLUGIN_TEST.md`, "Combined plugin". 8 h run and frame rate test: 2026-12-04. Open: review and merge |
 
 ## 2. Next steps (in order)
 
-1. Combined plugin: documents, push, pull request (`BACKLOG.md`, item 3.2).
+1. Review and merge of pull request 3 of the plugin repo. Then the VI package from `main` (`BACKLOG.md`, item 3.5).
 2. The other priority 1 items of `BACKLOG.md`: the gaps of the combined plugin against the two deprecated plugins (items 3.6, 3.7, 3.8, 4.4), the status call out of the send and read loop (3.18: the cause of the stalls, found 2026-12-04), the test of the gRPC calls (3.16), loader and manager memory (1.4).
-3. Decision about the reader and writer plugin repos and pull requests (`BACKLOG.md`, item 3.15).
+3. Decision about the reader plugin repo and its pull request, and the README notes (`BACKLOG.md`, item 3.15). The writer repo is done: it was renamed and holds the combined plugin.
 4. Packaging of the native library: name, install path, installers (`CIF_BUILD.md`, R10).
 
 ## 3. Open items that can block
@@ -35,7 +35,7 @@ in `README.md`, "Where you are", and in `CIF_BUILD.md`, section 6.
 |---|
 | Native library name and install path (`libcansub_codec.so` in `/usr/local/lib` today; the repo skeleton expects `libcansub_lv_wrapper.so` in `/usr/lib/cif/`) |
 | Answered 2026-11-23: all plugins that are loaded with an empty loader process name run in one LabVIEW process (the default plugin loader of the CIF Manager) |
-| Reader and writer plugin repos and pull requests: not decided (`BACKLOG.md`, item 3.15) |
+| Reader plugin repo and its pull request: not decided (`BACKLOG.md`, item 3.15) |
 
 ## 4. Where each thing is
 

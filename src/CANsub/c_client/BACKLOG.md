@@ -34,8 +34,8 @@ before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 | Short name | Where |
 |---|---|
 | class repo | this repo (`CAN_RW_CANsub`) |
-| plugin repo | `Plugin_CAN_ReaderWriter_CANsub` (the combined plugin; not pushed yet) |
-| deprecated plugin repos | `Plugin_CAN_Reader_CANsub`, `Plugin_CAN_Writer_CANsub` |
+| plugin repo | `CIF-Foundation/Plugin_CAN_ReaderWriter_CANsub` (the combined plugin). This is the former writer plugin repo, renamed on 2026-12-04. Pull request 3: `feature/cansub-rw-same-channel` to `main` |
+| deprecated plugin repo | `Plugin_CAN_Reader_CANsub`. The writer plugin has no repo of its own now: its history is in the plugin repo |
 | CIF core source | repo `CIF-Core-LabVIEW`, `src\CIFCore\Class\` |
 | docs | this folder: `HANDOFF.md` (state, device rules), `PLUGIN_TEST.md` (test steps and results), `API_BUILD.md` (API plan, items B1 to B16), `CIF_BUILD.md` (class design), `ARCHITECTURE.md` (layers, error codes) |
 | bench project | plugin repo, `Tests\CANsub ReaderWriter Bench Test.lvproj` |
@@ -59,7 +59,6 @@ before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 | Pri | ID | Item | Status | Type | Create | Test | Total |
 |---|---|---|---|---|---|---|---|
 | 1 | 1.4 | Memory of the plugin loader process and of the manager process | Open | Test | – | 0.5 d | 0.5 d |
-| 1 | 3.2 | Combined plugin: documents, push, pull request | In work | None | 1 to 2 d | – | 1 to 2 d |
 | 1 | 3.6 | Two loops on one connection (removes the lead time limit) | Open | LV | not estimated (several days) | – | – |
 | 1 | 3.7 | U8 monitor | Open | LV | – | – | 0.5 to 1 d |
 | 1 | 3.8 | External clock in the guard check | Open | LV (small) | not estimated | – | – |
@@ -79,7 +78,7 @@ before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 | 3 | 3.5 | VI package from `main` after the merge | Open | None | – | – | – |
 | 3 | 3.10 | Test with an external CAN node | Open | Test | not estimated | – | – |
 | 3 | 3.13 | `FIFO Write Timeouts` counter | Decision | LV (small) | not estimated | – | – |
-| 3 | 3.15 | Reader and writer plugin repos and pull requests | Decision | None | – | – | – |
+| 3 | 3.15 | Reader plugin repo and its pull request; README notes | Decision | None | 1 h | – | 1 h |
 | 3 | 3.17 | FIFO sizes of the two channels (message size and depth) | Open | LV (small) + Test | 1 h | 3 h | 0.5 d |
 | 3 | 3.19 | Frame rate tests not done: CAN FD frames, send rates between 500 and 1000/s | Open | LV (small) + Python (small) + Test | 2 h | 2 h | 0.5 d |
 | 4 | 4.1 | Transport time of the send path | Open | Test | – | 0.5 h | 0.5 h |
@@ -96,7 +95,7 @@ before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 | 5 | 5.8 | Device reboot tool | Open | Python | 0.5 h | 0.5 h | 1 h |
 | 5 | 5.9 | TX back-pressure | Open | Test (design later) | – | 0.5 d | 0.5 d |
 
-**Total of the items that have an estimate:** about 25.5 to 27.5 d. Priority 1: about 5 to 6.5 d,
+**Total of the items that have an estimate:** about 24.5 to 25.5 d. Priority 1: about 4 to 4.5 d,
 and two items with no estimate (3.6 is several days). Priority 2: about 5 d. Priority 3: about
 4.5 d, and four items with no estimate. Priority 4: about 1.5 d. Priority 5: about 10 d. C code
 is about 0.5 d of the total (5.3).
@@ -130,20 +129,6 @@ is about 0.5 d of the total (5.3).
   of loader RSS against load count exists with the same assignment (first suspects in our
   class: the frame and pcap buffers in the class private data, about 166 kB for each object,
   and the TLS connection).
-
-### 3.2 Combined plugin: documents, push, pull request (1 to 2 d)
-
-- **Status:** In work. The build and the tests are done (section 4).
-- **Why:** the combined plugin `Plugin_CAN_ReaderWriter_CANsub` is the one CANsub plugin
-  (decision 2026-12-03). It is not in a remote repo yet.
-- **Known:** design: one loop waits on the CAN channel (1 ms read limit) and polls the input
-  FIFO with timeout 0; guard time 1.5 ms. Two CIF channels: `CAN_Frames_TX` (input) and
-  `CAN_Frames_RX` (output, 46 frames for each message). Measured lead time limit: between 1 ms
-  and 2 ms. With a lead time of 1 ms no frame is lost; frames are up to 0.36 ms late. The test
-  record is in `PLUGIN_TEST.md`, "Combined plugin".
-- **To do:** README of the plugin repo (use for read only, write only, and the two together);
-  push of the plugin repo (needs an empty repo in CIF-Foundation); pull request; Jira update.
-- **Done when:** the pull request is open.
 
 ### 3.6 Combined plugin: two loops on one connection (not estimated, several days)
 
@@ -449,16 +434,24 @@ is about 0.5 d of the total (5.3).
 - **To do:** decide: remove the counter (proto field 9), or give the output FIFO back-pressure.
 - **Done when:** the decision is made and the proto agrees with it.
 
-### 3.15 Reader and writer plugin repos and their pull requests
+### 3.15 Reader plugin repo and its pull request; README notes (1 h)
 
-- **Status:** Decision (with the CIF owner).
-- **Why:** the reader plugin and the writer plugin are deprecated (decision 2026-12-03). Their
-  repos exist and their pull requests are open.
-- **Known:** the two plugins are tested (stages 1 to 3 in `PLUGIN_TEST.md`). No more work is
-  planned on them.
-- **To do:** decide: close the pull requests with no merge, or merge them as the tested state.
-  Then add a deprecation note to the two READMEs that points to the combined plugin.
-- **Done when:** the decision is recorded here and the READMEs have the note.
+- **Status:** Decision (with the CIF owner) for the reader repo. The writer repo is done.
+- **Why:** the reader plugin and the writer plugin are deprecated (decision 2026-12-03). The
+  reader repo and its open pull request still exist, and a user can take the wrong plugin.
+- **Known:**
+  - Done 2026-12-04: the writer repo was renamed to `Plugin_CAN_ReaderWriter_CANsub` and now
+    holds the combined plugin. The commits of the writer branch `feature/cansub-rw-class` are
+    part of pull request 3, so the writer pull request is closed with no merge (decision of
+    2026-12-04).
+  - The reader plugin is tested (stages 1 to 3 in `PLUGIN_TEST.md`). No more work is planned
+    on it. Its repo `Plugin_CAN_Reader_CANsub` and its pull request are open.
+  - The README of the plugin repo names the combined plugin. It does not say yet that the
+    plugin is also the one to use for read only and for write only.
+- **To do:** decide for the reader repo: close its pull request with no merge and archive the
+  repo, or merge it as the tested state. Add a deprecation note to its README that points to
+  the plugin repo. Add the use for read only and write only to the README of the plugin repo.
+- **Done when:** the decision is recorded here and the two READMEs have the notes.
 
 ### 3.17 FIFO sizes of the two channels (0.5 d)
 
@@ -708,3 +701,4 @@ for REST (5.7).
 | 3.9 | Combined plugin: depth of the output FIFO | 2026-12-03 | Closed, not done: now part of item 3.17, which has the depth and the message size of the two channels | this file |
 | 1.5 | Cause of the stalls (7, 17 and 31 ms) | 2026-12-04 | Cause found with an 8 h run: the REST status call in `Logic.vi` blocks the send and read loop. One call took 20.9 ms, and the two frames with a send time in it were 18.95 ms and 10.2 ms late. The 0.6 ms of a normal call makes the small tail. The correction is item 3.18. Not known: why the device answered slowly | `PLUGIN_TEST.md`, "Stall analysis" |
 | 3.11 | Combined plugin: rates above 243 frames/s | 2026-12-04 | Tested with 60 s runs. No frame lost up to 3000 frames/s on the bus (79 % bus load) with 500 sent frames/s: full loop median 0.55 to 0.94 ms, 99 % 1.4 to 1.9 ms, maximum 2.1 to 3.4 ms. A send period of 1 ms fails: the plugin sends but does not read (item 3.6). Not tested: send rates between 500 and 1000/s, CAN FD frames | `PLUGIN_TEST.md`, "Frame rate test" |
+| 3.2 | Combined plugin: documents, push, pull request | 2026-12-04 | The combined plugin is on GitHub. The 18 local commits were put on top of the writer branch (same content, checked by the tree hash), pushed as `feature/cansub-rw-same-channel` to the renamed repo `CIF-Foundation/Plugin_CAN_ReaderWriter_CANsub`, and pull request 3 to `main` is open (21 commits). The test record is in `PLUGIN_TEST.md`. Still open: review and merge; README notes (item 3.15); package from `main` after the merge (item 3.5) | https://github.com/CIF-Foundation/Plugin_CAN_ReaderWriter_CANsub/pull/3 |

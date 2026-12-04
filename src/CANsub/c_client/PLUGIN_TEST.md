@@ -11,7 +11,7 @@ Bench: CANsub.4 at `192.168.0.49`, CH1 and CH2 connected with a loopback cable. 
 
 ## Combined plugin (current)
 
-Repo: `Plugin_CAN_ReaderWriter_CANsub`, branch `feature/cansub-rw-same-channel`. Class package:
+Repo: `CIF-Foundation/Plugin_CAN_ReaderWriter_CANsub` (the former writer repo, renamed), branch `feature/cansub-rw-same-channel`, pull request 3. Class package:
 `CAN RW CANsub` 0.1.0.4. All values in this section are measured if not marked differently.
 
 ### Setup
