@@ -1,6 +1,6 @@
 # CANsub CIF backlog
 
-**Updated 2026-12-03.** Decision of 2026-12-03: the combined plugin
+**Updated 2026-12-04.** Decision of 2026-12-03: the combined plugin
 `Plugin_CAN_ReaderWriter_CANsub` is the one CANsub plugin. The reader plugin and the writer
 plugin are deprecated; no more work is planned on them (item 3.15). The copy of this file from
 before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
@@ -58,20 +58,20 @@ before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 
 | Pri | ID | Item | Status | Type | Create | Test | Total |
 |---|---|---|---|---|---|---|---|
-| 1 | 1.4 | Memory of the plugin loader process | Open | Test | – | 0.5 d | 0.5 d |
-| 1 | 1.5 | Cause of the stalls (7, 17 and 31 ms) | Open | LV (small) + Test | 1 h | 1 to 3 h | 2 to 4 h |
+| 1 | 1.4 | Memory of the plugin loader process and of the manager process | Open | Test | – | 0.5 d | 0.5 d |
 | 1 | 3.2 | Combined plugin: documents, push, pull request | In work | None | 1 to 2 d | – | 1 to 2 d |
 | 1 | 3.6 | Two loops on one connection (removes the lead time limit) | Open | LV | not estimated (several days) | – | – |
 | 1 | 3.7 | U8 monitor | Open | LV | – | – | 0.5 to 1 d |
 | 1 | 3.8 | External clock in the guard check | Open | LV (small) | not estimated | – | – |
 | 1 | 3.16 | Test of the plugin gRPC calls | Open | Test | 1 h | 3 h | 0.5 d |
+| 1 | 3.18 | Status call out of the send and read loop | Open | LV | 0.5 d (design) + 0.5 to 1 d | 0.5 d | 1.5 to 2 d |
 | 1 | 4.4 | `One Shot`, `ACK Errors` | Open | LV (small) + Test | – | 2 h | 2 h |
 | 2 | 2.1 | Class test with a REST server that stops | Open | LV (small) + Test | 1 h | 3 h | 4 h |
 | 2 | 2.2 | Four plugin instances start at the same moment | Open | Test | 1 h (cable, setup) | 3 h | 4 h |
 | 2 | 2.3 | Report to CSS Electronics | Open | None | 0.5 h | – | 0.5 h |
 | 2 | 2.4 | Automatic reconnect | Decision | LV | 1.5 d (0.5 d design) | 1 d | 2.5 d |
 | 2 | 2.5 | Bus Off test | Open | Test | – | 4 h | 4 h |
-| 2 | 2.6 | Device clock offset | Open | Python + Test | 1 h | 2 h | 3 h |
+| 2 | 2.6 | Device clock offset (setup of the PTP master) | Open | None (decision) + Test | – | 2 h | 2 h |
 | 2 | 2.7 | Device ID check at the channel open | Decision | LV (small) + Test | 0.5 d | 2 h | 0.75 d |
 | 3 | 3.1 | Packaging of the native library | Decision | Build + LV (small) | 1.5 d | 0.5 d | 2 d |
 | 3 | 3.3 | Remove the remaining XNET items and old names | Open | LV | 0.5 d | 0.5 d | 1 d |
@@ -96,7 +96,7 @@ before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 | 5 | 5.8 | Device reboot tool | Open | Python | 0.5 h | 0.5 h | 1 h |
 | 5 | 5.9 | TX back-pressure | Open | Test (design later) | – | 0.5 d | 0.5 d |
 
-**Total of the items that have an estimate:** about 23.5 to 25.5 d. Priority 1: about 3.5 to 5 d,
+**Total of the items that have an estimate:** about 25 to 27 d. Priority 1: about 5 to 6.5 d,
 and two items with no estimate (3.6 is several days). Priority 2: about 5 d. Priority 3: about
 4.5 d, and four items with no estimate. Priority 4: about 1.5 d. Priority 5: about 10 d. C code
 is about 0.5 d of the total (5.3).
@@ -105,45 +105,31 @@ is about 0.5 d of the total (5.3).
 
 ## 2. Details of the open items
 
-### 1.4 Memory of the plugin loader process (0.5 d)
+### 1.4 Memory of the plugin loader process and of the manager process (0.5 d)
 
 - **Status:** Open.
 - **Why:** a memory increase that does not stop is a fault in a long deployment.
 - **Known:** all observed, not examined.
-  - Combined plugin, 1 h (2026-12-03): RSS of the loader 1,270,932 kB at 6 min, then about
-    +2 MB each 10 min (1,279,892 kB at 50 min), and 1,269,660 kB after the unload. So this
-    increase is in the loaded plugin and is released at the unload.
-  - Manager process (2026-12-03): 3,237,956 kB, +14 MB in the hour.
-  - Across loads, with the deprecated reader and writer plugins (2026-11-23): 212 MB with no
-    plugin, 774 MB after the first load, 1,165 MB some loads later.
+  - Manager process (`lvrt Default_LabVIEW_Manager`): goes up at a constant rate of about
+    13 MB in each hour while the combined plugin runs. 2026-12-03: +14 MB in 1 h. 2026-12-04:
+    3,309,508 kB to 3,416,516 kB in 8 h (+107 MB), linear in 48 readings. Not known: if it also
+    goes up with no plugin, or with a stock plugin.
+  - Plugin loader process (`lvrt Default_LabVIEW`), during a run: no change in 8 h on
+    2026-12-04 (1,447,592 kB in all readings). In the 1 h run of 2026-12-03 it went up by about
+    2 MB each 10 min and came back after the unload; this was not seen again.
+  - Plugin loader process, across loads: the level goes up with the number of loads (212 MB with
+    no plugin on 2026-11-23, 1,270 MB on 2026-12-03, 1,448 MB on 2026-12-04; 1,366 MB after the
+    last unload).
 - **To do:**
-  1. Restart the CIF Manager. Then 5 times: load the combined plugin, run 1 minute, stop it,
-     read `ps aux | grep -E "lvrt|cif" | grep -v grep`.
-  2. One run of 4 h, RSS each 10 min.
-  3. One hour with the plugin loaded and not started.
-  4. If the RSS goes up at each load, repeat with a stock CIF plugin.
-- **Done when:** a table of RSS against load count and against run time exists, and the
-  increase is assigned: the CIF loader (also with a stock plugin), our class (first suspects:
-  the frame and pcap buffers in the class private data, about 166 kB for each object, and the
-  TLS connection), or the Execute state of the plugin.
-
-### 1.5 Cause of the stalls (2 to 4 h)
-
-- **Status:** Open.
-- **Why:** three slow events in two runs of 1 h. All other values are below 2 ms.
-- **Known:**
-  - Combined plugin (2026-12-03): one stall of 31 ms. The plugin loop woke late (`Wake Error`
-    max 31,277 us, `Period` max 41,073 us), so sent and received frames were late together.
-    Derived: the cause is in the loader process or the system, not in the device.
-  - Deprecated reader and writer plugins (2026-11-23): two frames in 231,289 took about 7 ms and
-    17 ms from the bus to the reader FIFO.
-  - The time of the events in the runs is not known: the helpers keep only summary values.
-- **To do:** add to `Latency ReaderWriter.vi` a small log of the frames above 5 ms (frame index,
-  `T0`, `t_bus`). Compare the times with the 1 s status call of `Update CAN Status` (a call on a
-  closed HTTPS connection needs a new TLS handshake, about 80 ms, in the same loop) and with
-  other load on the PXIe.
-- **Done when:** the cause is named, or 3 runs of 1 h show no relation and the item is closed
-  as "not reproduced".
+  1. Manager: read its RSS each 10 min for 2 h with no plugin loaded, then for 2 h with a stock
+     CIF plugin. If it goes up in the two cases, report it to the CIF owner.
+  2. Loader: restart the CIF Manager. Then 5 times: load the combined plugin, run 1 minute,
+     stop it, read `ps aux | grep lvrt | grep -v grep`. If the RSS goes up at each load, repeat
+     with a stock CIF plugin.
+- **Done when:** the manager increase is assigned to the manager or to our plugin, and a table
+  of loader RSS against load count exists with the same assignment (first suspects in our
+  class: the frame and pcap buffers in the class private data, about 166 kB for each object,
+  and the TLS connection).
 
 ### 3.2 Combined plugin: documents, push, pull request (1 to 2 d)
 
@@ -216,6 +202,41 @@ is about 0.5 d of the total (5.3).
 - **Done when:** each call has a recorded result in `PLUGIN_TEST.md`, and the two decisions of
   step 5 are made.
 
+### 3.18 Status call out of the send and read loop (1.5 to 2 d)
+
+- **Status:** Open. This is the correction for the stalls of the closed item 1.5.
+- **Why:** the REST status call runs in the same loop as the send and the read. While it waits
+  for the device, no frame is sent and no frame is read.
+- **Known:** measured on 2026-12-03 and 2026-12-04 with plugin build 1.0.0.3 (`PLUGIN_TEST.md`,
+  "Stall analysis"):
+  - `Logic.vi` calls `Update CAN Status.vi` after its inner loop, about 5 times in each second.
+    The class makes a REST call one time in each second.
+  - A normal call takes about 0.6 ms. Frames with a send time in the call are late by up to
+    0.57 ms: 70 of the 98 frames that were more than 0.4 ms late in 1 h are on the 1 s raster of
+    the call.
+  - One call in 28,800 (8 h) took 20.9 ms. The two frames with a send time in that call were
+    18.95 ms and 10.2 ms late, and went out 0.2 ms after the call ended. The cause of the slow
+    answer of the device is not known.
+  - The first call after the start takes about 77 ms (new TLS connection). It comes before the
+    first frame.
+  - Derived: the earlier stalls of 7, 17 and 31 ms have the same cause. The time limit of the
+    call is 5 s, so a call with no answer can block the loop for 5 s.
+  - Build 1.0.0.3 has the instrument: Monitor Doubles 1 to 4 = maximum duration of the status
+    call (us), time of the last call above 2 ms (seconds of the day), count of calls above 2 ms,
+    duration of the last such call (us).
+- **To do:**
+  1. Design. Options: (a) a second loop in the plugin that owns the status call and gives the
+     last status to `Logic.vi` with no wait; (b) a call in two parts in the class: send the
+     request, then read the answer with a time limit of 0 in later cycles; (c) only a shorter
+     time limit (this does not remove the 0.6 ms). Check what the class and the HTTPS client
+     permit from two loops.
+  2. Build, with the status policy as today (1 call in each second, a failure gives no error,
+     error 5303 after 60 s).
+  3. Test with the instruments of build 1.0.0.3 and `Latency ReaderWriter.vi`: 1 h, then 8 h.
+  4. Decide if the instrument values stay in the Monitor Doubles.
+- **Done when:** in an 8 h run no frame is more than 1 ms late in the writer path, the late
+  frames are not on a 1 s raster, and the CAN status still updates one time in each second.
+
 ### 4.4 `One Shot`, `ACK Errors` (2 h)
 
 - **Status:** Open.
@@ -286,24 +307,27 @@ is about 0.5 d of the total (5.3).
   the connector pins first). Same as item B14 there.
 - **Done when:** the CIF CAN status shows Bus Off in the test.
 
-### 2.6 Device clock offset (3 h)
+### 2.6 Device clock offset (2 h)
 
-- **Status:** Open. A probable cause is found.
+- **Status:** Open. The probable cause is found; the permanent setup is not decided.
 - **Why:** the offset moves time between the reader path and the writer path values. The full
   loop value is not affected.
 - **Known:**
-  - Observed: `offset_ns` of `GET /api/time/ptp` is usually below 4,000, with excursions of
-    40,000 to 240,000 that recover in minutes (92,689 on 2026-11-23; about 240,000 on
-    2026-12-02; 40,463 on 2026-12-03). The PXIe stays within about 0.3 us of the same master.
+  - Observed with NTP active on the PTP master: `offset_ns` of `GET /api/time/ptp` is usually
+    below 4,000, with excursions of 40,000 to 240,000 that recover in minutes (92,689 on
+    2026-11-23; about 240,000 on 2026-12-02; 40,463 on 2026-12-03). The PXIe stays within about
+    0.3 us of the same master.
   - Measured: the PTP master of the bench is a PC with `ptp4l -H` and
-    `phc2sys -s CLOCK_REALTIME -c <interface>`, and NTP was active on it.
+    `phc2sys -s CLOCK_REALTIME -c <interface>`.
   - Probable cause (derived): NTP corrections of the system time go into the PTP time. The PXIe
     follows in seconds; the device needs minutes.
-  - With NTP off on the master: six readings in 1 h between -1,750 and +758.
-- **To do:** log `offset_ns` each 10 s for 1 h with NTP off, and for 1 h with NTP on (one call
-  each 10 s is safe for the device). Then decide the permanent setup of the master.
-- **Done when:** the cause is confirmed or rejected by the two logs, and the rule for the master
-  is in `HANDOFF.md`. Add to report 2.3 only if excursions occur with a steady master.
+  - Measured with NTP off on the master: 6 readings in 1 h between -1,750 and +758
+    (2026-12-03), and 50 readings in 8 h between -1,864 and +2,916 (2026-12-04). No excursion.
+- **To do:** decide the permanent setup of the master (no NTP, or NTP that only slews slowly,
+  or `phc2sys` in the other direction). Optional proof: log `offset_ns` each 10 s for 1 h with
+  NTP on and compare the excursion times with the NTP log of the master.
+- **Done when:** the rule for the master is in `HANDOFF.md`. Add to report 2.3 only if
+  excursions occur with a steady master.
 
 ### 2.7 Device ID check at the channel open (0.75 d)
 
@@ -641,3 +665,4 @@ for REST (5.7).
 | 5.10a, 5.10b | Single-channel monitor example; signal decode from a DBC file | 2026-12-03 | Removed from this backlog: the work is done elsewhere | – |
 | 1.3 | Depth of the input FIFO `CAN_Frames_TX` | 2026-12-03 | Read from the source: 64 slots (default `Max Msg/FIFO` = 50, made 2^6 = 64 by the create VI) and 120 bytes for each message. Set in `Common\SubVIs\Channels.vi` of the plugin (0 = default) and in `Check and Override Channel Configuration.vi` of the CIF CAN FIFO. Rule: send rate x lead time must be below 64. Not confirmed by a test: if 63 or 64 messages can wait | `PLUGIN_TEST.md`, "FIFO depth of the CIF channels" |
 | 3.9 | Combined plugin: depth of the output FIFO | 2026-12-03 | Closed, not done: now part of item 3.17, which has the depth and the message size of the two channels | this file |
+| 1.5 | Cause of the stalls (7, 17 and 31 ms) | 2026-12-04 | Cause found with an 8 h run: the REST status call in `Logic.vi` blocks the send and read loop. One call took 20.9 ms, and the two frames with a send time in it were 18.95 ms and 10.2 ms late. The 0.6 ms of a normal call makes the small tail. The correction is item 3.18. Not known: why the device answered slowly | `PLUGIN_TEST.md`, "Stall analysis" |

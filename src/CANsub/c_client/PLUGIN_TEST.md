@@ -89,10 +89,57 @@ the CIF Manager. `Frames to send` 360000, lead time 100 ms. NTP off on the PTP m
 | Reader path, other frames | 568 | 1,036 | 1,817 | 32,351 |
 
 - One stall of 31 ms: `Wake Error` max 31,277 us, `Period` max 41,073 us. No frame was lost.
-  Cause not known (`BACKLOG.md`, item 1.5).
+  Cause found on 2026-12-04: the status call in the loop ("Stall analysis" below).
 - Observed, not examined: RSS of the plugin loader process went up by about 2 MB each 10 min
   (1,270,932 kB to 1,279,892 kB) and was 1,269,660 kB after the unload (`BACKLOG.md`, item 1.4).
 - `frame_count` of CH1 after the stop was 51 less than the frames that the test VI received.
+
+### Stall analysis, runs of 1 h and 8 h (2026-12-03 and 2026-12-04)
+
+Purpose: find the cause of the rare stalls (31 ms in the 1 h run above). Plugin build 1.0.0.3
+with two instruments, loaded by the CIF Manager, same setup and rates as above, NTP off on the
+PTP master.
+
+| Instrument | What it gives |
+|---|---|
+| `Latency ReaderWriter.vi` writes one row for each echo to the `result file` path, after the loop | `T_Out` (ns), writer path, reader path, full loop (ns): the time of each event |
+| `Logic.vi` measures the duration of `Update CAN Status.vi` | Monitor Double 1: maximum (us). Double 2: time of the last call above 2 ms (seconds of the day). Double 3: count of calls above 2 ms. Double 4: duration of the last such call (us) |
+
+| Run | Sent = echoes | Dropped | Other frames | Writer path median / 99 % / 99.99 % / max (us) | Full loop median / 99 % / 99.99 % / max (us) |
+|---|---|---|---|---|---|
+| 1 h | 360,000 | 0 | 510,399 | -6 / 236 / 489 / 571 | 679 / 834 / 1,379 / 1,762 |
+| 8 h | 2,880,000 | 0 | 4,075,515 | -6 / 250 / 517 / 18,950 | 719 / 834 / 1,318 / 19,736 |
+
+No error in the two runs; `cif_error.log` empty; CH1 `error_active` with all error counters 0 in
+all readings. Each hour of the 8 h run has the same values: nothing grows with time.
+
+**Result: the stalls are the REST status call in the send and read loop.**
+
+- The first status call after the start takes about 77 ms (new TLS connection). It comes
+  before the first frame. Measured in four runs.
+- 8 h run, the one stall: the status call ran from 7095.5631 s to 7095.5840 s of the day
+  (20.9 ms, 01:58:15 UTC). The two frames with `T_Out` = 7095.5652 s and 7095.5743 s were
+  18.95 ms and 10.2 ms late, and were on the bus 0.2 ms after the call ended. The frames before
+  and after were normal. No other call in 28,800 was above 2 ms.
+- 1 h run, no stall: 70 of the 98 frames that were more than 0.4 ms late are on a raster of
+  1.000325 s (3 % of all frames are near that raster). A normal status call takes about 0.6 ms
+  one time in each second, and a frame with its send time in the call waits for it.
+- Not known: why the device answered slowly one time. Derived: the earlier stalls of 7, 17 and
+  31 ms have the same cause.
+- The correction is `BACKLOG.md`, item 3.18.
+
+Other results of the 8 h run (monitor script on the PXIe, one reading each 10 minutes):
+
+- Device clock: `offset_ns` between -1,864 and +2,916 in 50 readings (`BACKLOG.md`, item 2.6).
+- RSS of the plugin loader process: 1,447,592 kB in all readings. RSS of the manager process:
+  3,309,508 kB to 3,416,516 kB, linear (`BACKLOG.md`, item 1.4).
+
+For a long run, start the sender and a monitor loop with `nohup` on the PXIe, so that no
+manual reading is necessary:
+
+```
+nohup sh -c 'for i in $(seq 1 50); do date -u; curl -m 5 -sk https://<device>/api/can/1; echo; curl -m 5 -sk https://<device>/api/time/ptp; echo; ps aux | grep lvrt | grep -v grep; echo ---; sleep 600; done' > run_monitor.log 2>&1 &
+```
 
 ### FIFO depth of the CIF channels (read from the source, 2026-12-03)
 

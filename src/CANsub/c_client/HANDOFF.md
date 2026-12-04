@@ -1,6 +1,6 @@
 # CANsub work: status checkpoint
 
-**Updated 2026-12-03.** **Decision 2026-12-03:** the combined plugin `Plugin_CAN_ReaderWriter_CANsub` is the one CANsub plugin. The reader plugin and the writer plugin are deprecated; no more work is planned on them. What happens to their repos and open pull requests is not decided (`BACKLOG.md`, item 3.15). The copy of this file from before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
+**Updated 2026-12-04.** **Decision 2026-12-03:** the combined plugin `Plugin_CAN_ReaderWriter_CANsub` is the one CANsub plugin. The reader plugin and the writer plugin are deprecated; no more work is planned on them. What happens to their repos and open pull requests is not decided (`BACKLOG.md`, item 3.15). The copy of this file from before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 
 Read this file first if the work moves to a different person or PC. It
 tells you the state, where each thing is, and how to continue. The step list with the status is
@@ -25,7 +25,7 @@ in `README.md`, "Where you are", and in `CIF_BUILD.md`, section 6.
 ## 2. Next steps (in order)
 
 1. Combined plugin: documents, push, pull request (`BACKLOG.md`, item 3.2).
-2. The other priority 1 items of `BACKLOG.md`: the gaps of the combined plugin against the two deprecated plugins (items 3.6, 3.7, 3.8, 4.4), loader memory (1.4), stalls (1.5), input FIFO depth (1.3).
+2. The other priority 1 items of `BACKLOG.md`: the gaps of the combined plugin against the two deprecated plugins (items 3.6, 3.7, 3.8, 4.4), the status call out of the send and read loop (3.18: the cause of the stalls, found 2026-12-04), the test of the gRPC calls (3.16), loader and manager memory (1.4).
 3. Decision about the reader and writer plugin repos and pull requests (`BACKLOG.md`, item 3.15).
 4. Packaging of the native library: name, install path, installers (`CIF_BUILD.md`, R10).
 
