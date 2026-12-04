@@ -81,6 +81,7 @@ before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 | 3 | 3.13 | `FIFO Write Timeouts` counter | Decision | LV (small) | not estimated | – | – |
 | 3 | 3.15 | Reader and writer plugin repos and pull requests | Decision | None | – | – | – |
 | 3 | 3.17 | FIFO sizes of the two channels (message size and depth) | Open | LV (small) + Test | 1 h | 3 h | 0.5 d |
+| 3 | 3.19 | Frame rate tests not done: CAN FD frames, send rates between 500 and 1000/s | Open | LV (small) + Python (small) + Test | 2 h | 2 h | 0.5 d |
 | 4 | 4.1 | Transport time of the send path | Open | Test | – | 0.5 h | 0.5 h |
 | 4 | 4.2 | Neutral default interface address | Open | LV (small) | 0.5 h | 0.5 h | 1 h |
 | 4 | 4.3 | `Last Error` in the CAN status | Open | C + LV | with 5.3 | with 5.3 | – |
@@ -95,7 +96,7 @@ before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 | 5 | 5.8 | Device reboot tool | Open | Python | 0.5 h | 0.5 h | 1 h |
 | 5 | 5.9 | TX back-pressure | Open | Test (design later) | – | 0.5 d | 0.5 d |
 
-**Total of the items that have an estimate:** about 25 to 27 d. Priority 1: about 5 to 6.5 d,
+**Total of the items that have an estimate:** about 25.5 to 27.5 d. Priority 1: about 5 to 6.5 d,
 and two items with no estimate (3.6 is several days). Priority 2: about 5 d. Priority 3: about
 4.5 d, and four items with no estimate. Priority 4: about 1.5 d. Priority 5: about 10 d. C code
 is about 0.5 d of the total (5.3).
@@ -502,6 +503,33 @@ is about 0.5 d of the total (5.3).
 - **Done when:** a message with 46 large frames is sent with no loss, the new depth is
   confirmed by the test of step 2, and the values and the rule for the sender are in
   `PLUGIN_TEST.md`.
+
+### 3.19 Frame rate tests not done: CAN FD frames, send rates between 500 and 1000/s (0.5 d)
+
+- **Status:** Open.
+- **Why:** the frame rate test of 2026-12-04 did not cover two cases, so the limits of the
+  plugin are not known for them.
+- **Known:**
+  - Measured (`PLUGIN_TEST.md`, "Frame rate test"): with classic frames of 8 data bytes, no
+    frame is lost up to 3000 frames/s on the bus with 500 sent frames/s. A send period of 2 ms
+    works; a send period of 1 ms does not (the plugin sends but does not read, item 3.6).
+  - Not tested: send rates between 500 and 1000/s. `period (ms)` of `Latency ReaderWriter.vi`
+    is in whole milliseconds, so the test VI cannot make them.
+  - Not tested: CAN FD frames at a high rate. The test frames were classic frames. A CAN FD
+    frame with 64 data bytes is 88 bytes as a pcap packet, so one message to `CAN_Frames_TX`
+    holds one such frame with the default sizes (item 3.17). The sender `cansub_send_win.py`
+    sends only classic frames.
+  - Derived: at 500 kbit/s nominal and 2 Mbit/s data, a CAN FD frame with 64 data bytes takes
+    about 0.4 ms on the bus, so the bus limit is near 2500 such frames/s.
+- **To do:**
+  1. Test VI: a period control in microseconds in place of `period (ms)`. Then runs of 60 s
+     with send periods of 1.8, 1.6, 1.4 and 1.2 ms, to find where the reads stop.
+  2. Sender: an option for CAN FD frames with 64 data bytes. Test VI: a CAN FD frame in
+     `CAN Data` (the first 8 data bytes carry `T_Out`; check the echo test, which needs a data
+     length of 8 today).
+  3. Runs of 60 s with CAN FD frames at 500, 1000 and 2000 frames/s on the bus.
+- **Done when:** the send period where reads stop is in `PLUGIN_TEST.md`, and the table of
+  the CAN FD runs is there with the bus load of each run.
 
 ### 4.1 Transport time of the send path (0.5 h)
 
