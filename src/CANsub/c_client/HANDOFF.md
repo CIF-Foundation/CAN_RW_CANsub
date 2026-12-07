@@ -1,6 +1,6 @@
 # CANsub work: status checkpoint
 
-**Updated 2026-12-04.** **Decision 2026-12-03:** the combined plugin `Plugin_CAN_ReaderWriter_CANsub` is the one CANsub plugin. The reader plugin and the writer plugin are deprecated; no more work is planned on them. What happens to their repos and open pull requests is not decided (`BACKLOG.md`, item 3.15). The copy of this file from before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
+**Updated 2026-12-07.** **Decision 2026-12-03:** the combined plugin `Plugin_CAN_ReaderWriter_CANsub` is the one CANsub plugin. The reader plugin and the writer plugin are deprecated; no more work is planned on them. What happens to their repos and open pull requests is not decided (`BACKLOG.md`, item 3.15). The copy of this file from before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 
 Read this file first if the work moves to a different person or PC. It
 tells you the state, where each thing is, and how to continue. The step list with the status is
@@ -24,7 +24,8 @@ in `README.md`, "Where you are", and in `CIF_BUILD.md`, section 6.
 
 ## 2. Next steps (in order)
 
-1. Review and merge of pull request 3 of the plugin repo. Then the VI package from `main` (`BACKLOG.md`, item 3.5).
+1. Class repo: one pull request, number 2 (https://github.com/CIF-Foundation/CAN_RW_CANsub/pull/2), `feature/cansub-rw-same-channel` to `main`, 39 commits on 2026-12-07. It contains the class, the client libraries, the C library and the same-channel mode. Pull request 1 (`feature/cansub-rw-class`) was closed with no merge on 2026-12-07, as the reviewer suggested; its review is answered in pull request 2, and all corrections from the review are made on `feature/cansub-rw-same-channel`. Keep the branch `feature/cansub-rw-class` until the merge. Open: the review corrections (`Write.vi` for more than one encode pass, buffers at the open, `pending`, VI descriptions), then VI package 0.1.0.5.
+1a. Review and merge of pull request 3 of the plugin repo, after the class package that it needs is built from `main` (`BACKLOG.md`, item 3.5).
 2. The other priority 1 items of `BACKLOG.md`: the gaps of the combined plugin against the two deprecated plugins (items 3.6, 3.7, 3.8, 4.4), the status call out of the send and read loop (3.18: the cause of the stalls, found 2026-12-04), the test of the gRPC calls (3.16), loader and manager memory (1.4).
 3. Decision about the reader plugin repo and its pull request, and the README notes (`BACKLOG.md`, item 3.15). The writer repo is done: it was renamed and holds the combined plugin.
 4. Packaging of the native library: name, install path, installers (`CIF_BUILD.md`, R10).
@@ -56,7 +57,7 @@ in `README.md`, "Where you are", and in `CIF_BUILD.md`, section 6.
 |---|---|
 | Device | CANsub.4, firmware 02.05.00, API 05.00, CH1 and CH2 connected with a loopback cable |
 | Target | NI PXIe-8862, NI Linux RT, LabVIEW 2025 |
-| Certificate on the target | `/home/lvuser/cansub_root_cert.crt` |
+| Certificate and library on the target (since 2026-12-07, standard CIF places) | `/usr/lib/cif/cansub_root_cert.crt` and `/usr/lib/cif/libcansub_codec.so`. On Windows: `C:\Program Files\CIF_Foundation\Libraries\`. The installed plugin 1.0.0 and package 0.1.0.4 still use the old places (`/home/lvuser/`, `/usr/local/lib/`): keep the old files until the next package and plugin build |
 | PTP client on the target (manual start, hardware mode) | `ptp4l -i eno0 -s -m` and `phc2sys -s eno0 -c CLOCK_REALTIME -w -m` |
 | PTP master | a PC with `ptp4l -H` and `phc2sys -s CLOCK_REALTIME -c <interface>`. For a latency test: no NTP on this PC during the session (`BACKLOG.md`, item 2.6) |
 | Bit rates used | 500 kbit/s nominal, 2 Mbit/s data, sample points 80 % |

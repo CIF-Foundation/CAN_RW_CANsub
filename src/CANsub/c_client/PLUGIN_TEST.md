@@ -222,6 +222,25 @@ plugin repo; `Check and Override Channel Configuration.vi` (CAN FIFO), `Create.v
   with 64 data bytes is 88 bytes as a pcap packet, so one message holds one such frame. What
   happens with a larger message is not known. This limit applies only when the publisher of the channel also uses the default: a publisher with a larger `Max Bytes/Msg` gets a larger FIFO (derived, not tested). The test and the change of the sizes are `BACKLOG.md`, item 3.17.
 
+### Limits for the publisher of `CAN_Frames_TX`
+
+The same table is in the README of the plugin repo, with no basis column.
+
+| Limit | Value | Basis |
+|---|---|---|
+| Frames in one message | 64 in the worst case (CAN FD frames with 64 data bytes); with more, `Write.vi` sends the first part and then gives error 5302 | read from the VIs: `ws out` is 64 x 174 bytes, one encode call, `Check Consumed.vi`. Not tested. A correction is planned (review of 2026-12) |
+| Size of one message | 120 bytes by default: 3 classic frames with 8 data bytes (32 bytes each), or 1 CAN FD frame with 64 data bytes (88 bytes). A publisher that sets a larger size gets a larger FIFO | read from the CIF source; derived for the publisher rule. Tested: 1 and 2 classic frames |
+| Messages that can wait | 64 by default; send rate x lead time must be below 64 | read from the CIF source; agrees with 64 frames/s at a lead time of 1 s (2026-11-23) |
+| Time between two send times | 2 ms or more if the plugin must also read | measured: 2 ms works, 1 ms does not ("Frame rate test") |
+| Lead time | 2 ms or more before `T_Out`; with 1 ms no frame is lost and frames are up to 0.36 ms late | measured (lead time runs) |
+| Frames in one output message (`CAN_Frames_RX`) | 46 | setting `Frames to read`, read from the VIs |
+| Frames of one message on the bus | all in one send to the device; only the first is at `T_Out`, the next follow at bus speed | read from `Write.vi`; the bus spacing is derived (about 0.25 ms for a classic frame at 500 kbit/s) |
+| Separate messages | not combined; a message with a `T_Out` in the past is sent at once | read from `Logic.vi` |
+| Plugin instances | one for each CANsub channel | device rule, measured |
+
+Not tested yet: a message with more than 2 frames, a stream with mixed rates (`BACKLOG.md`,
+item 3.20), CAN FD frames at a high rate (item 3.19).
+
 ### Limits
 
 - The second node is on the same device (`BACKLOG.md`, item 3.10).

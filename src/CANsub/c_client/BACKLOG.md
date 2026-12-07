@@ -1,6 +1,6 @@
 # CANsub CIF backlog
 
-**Updated 2026-12-04.** Decision of 2026-12-03: the combined plugin
+**Updated 2026-12-07.** Decision of 2026-12-03: the combined plugin
 `Plugin_CAN_ReaderWriter_CANsub` is the one CANsub plugin. The reader plugin and the writer
 plugin are deprecated; no more work is planned on them (item 3.15). The copy of this file from
 before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
@@ -81,6 +81,8 @@ before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 | 3 | 3.15 | Reader plugin repo and its pull request; README notes | Decision | None | 1 h | – | 1 h |
 | 3 | 3.17 | FIFO sizes of the two channels (message size and depth) | Open | LV (small) + Test | 1 h | 3 h | 0.5 d |
 | 3 | 3.19 | Frame rate tests not done: CAN FD frames, send rates between 500 and 1000/s | Open | LV (small) + Python (small) + Test | 2 h | 2 h | 0.5 d |
+| 3 | 3.20 | Multi-rate send test | Open | LV (small) + Test | 2 h | 2 h | 0.5 d |
+| 3 | 3.21 | Cyclic frames from the device in the combined plugin | Decision | LV + Test | 1.5 d | 1 d | 2.5 d |
 | 4 | 4.1 | Transport time of the send path | Open | Test | – | 0.5 h | 0.5 h |
 | 4 | 4.2 | Neutral default interface address | Open | LV (small) | 0.5 h | 0.5 h | 1 h |
 | 4 | 4.3 | `Last Error` in the CAN status | Open | C + LV | with 5.3 | with 5.3 | – |
@@ -95,9 +97,9 @@ before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 | 5 | 5.8 | Device reboot tool | Open | Python | 0.5 h | 0.5 h | 1 h |
 | 5 | 5.9 | TX back-pressure | Open | Test (design later) | – | 0.5 d | 0.5 d |
 
-**Total of the items that have an estimate:** about 24.5 to 25.5 d. Priority 1: about 4 to 4.5 d,
+**Total of the items that have an estimate:** about 27.5 to 28.5 d. Priority 1: about 4 to 4.5 d,
 and two items with no estimate (3.6 is several days). Priority 2: about 5 d. Priority 3: about
-4.5 d, and four items with no estimate. Priority 4: about 1.5 d. Priority 5: about 10 d. C code
+7.5 d, and four items with no estimate. Priority 4: about 1.5 d. Priority 5: about 10 d. C code
 is about 0.5 d of the total (5.3).
 
 ---
@@ -368,8 +370,11 @@ is about 0.5 d of the total (5.3).
 
 - **Status:** Decision.
 - **Why:** the library is copied by hand today.
-- **Known:** `libcansub_codec.so` 1.3.0 is built and copied by hand to `/usr/local/lib` on the
-  PXIe; the device root certificate is at `/home/lvuser/cansub_root_cert.crt`. Build steps:
+- **Known:** decided in the review of 2026-12 and merged on 2026-12-07: the library and the
+  certificate are at the standard CIF places, `/usr/lib/cif/libcansub_codec.so` and
+  `/usr/lib/cif/cansub_root_cert.crt` on Linux, and `C:\Program Files\CIF_Foundation\Libraries\`
+  on Windows. The name `libcansub_codec` stays. Tested on the PXIe with no file at the old
+  places. `libcansub_codec.so` 1.3.0 is still built and copied by hand. Build steps:
   `c_functions\README.md`.
 - **To do:** agree the name and path with the owner of the repo skeleton (it expects
   `libcansub_lv_wrapper.so` in `/usr/lib/cif/`). Replace the placeholder C++ wrapper in
@@ -524,6 +529,53 @@ is about 0.5 d of the total (5.3).
 - **Done when:** the send period where reads stop is in `PLUGIN_TEST.md`, and the table of
   the CAN FD runs is there with the bus load of each run.
 
+### 3.20 Multi-rate send test (0.5 d)
+
+- **Status:** Open.
+- **Why:** all tests used one send period. A real publisher sends messages at different rates,
+  for example 20 Hz and 10 Hz.
+- **Known:**
+  - Read from `Logic.vi`: the plugin has no rates. It takes one message from `CAN_Frames_TX`,
+    in FIFO sequence, waits for its `T_Out`, sends all its frames, then takes the next message.
+    One `T_Out` is for the whole message. A message with a `T_Out` in the past is sent at once.
+  - Derived: the publisher must write the messages in the sequence of their `T_Out`. A message
+    with an earlier `T_Out` behind a later one waits and is sent late.
+  - Not tested: two messages with the same `T_Out`, a stream with mixed periods, and a message
+    that is behind a later one in the FIFO.
+- **To do:**
+  1. `Latency ReaderWriter.vi`: a second send period (or a list of periods) with its own
+     identifier, so that the two streams can be told apart in the result.
+  2. Runs of 60 s: 20 Hz with 10 Hz; two messages with the same `T_Out`; one run with the wrong
+     sequence, to show the effect.
+- **Done when:** the table of the runs is in `PLUGIN_TEST.md`, and the publisher rules in the
+  README of the plugin repo are confirmed or corrected.
+
+### 3.21 Cyclic frames from the device in the combined plugin (2.5 d, after items 5.4 and 3.18)
+
+- **Status:** Decision (which option: static list in the configuration, a CIF channel for
+  commands, or gRPC calls).
+- **Why:** a frame that the device sends by itself has a timing error of some microseconds and
+  does not depend on the PXIe. Frames sent by the plugin at `T_Out` are up to 0.25 ms late
+  (99 %). Rest-bus frames with constant data do not need the model in each cycle.
+- **Known:**
+  - Device: 64 sequences for each channel, 32 frames for each sequence, period and spacing in
+    whole milliseconds. A sequence stops when the channel closes. Measured in the bench
+    evaluation of 2026: spacing error 99 % 3 us, maximum 12 us.
+  - No data update in place: a new payload needs a new sequence (item 5.4).
+  - Fits: constant frames; frames with a rolling counter (idea, not tested); data that changes
+    seldom. Does not fit: signal values that change in each cycle; these stay on `CAN_Frames_TX`.
+  - Not known: if sequence frames come back as echo frames; how sequence frames and plugin
+    frames share the bus; the real time of one update.
+- **To do:**
+  1. Tests with no plugin change (Python client): echo frames of a sequence, a sequence
+     together with frames from a second sender, the counter idea, the time of one update.
+  2. Decide the option.
+  3. Build on the class methods of item 5.4 and the worker of item 3.18: make the sequences
+     after the open, make them again after a reconnect, delete them at the stop.
+  4. Statistics: sequences made, running, failed.
+- **Done when:** a constant cyclic frame from the plugin configuration is on the bus with the
+  device timing in a 1 h run, together with frames at `T_Out`, and the limits are in the README.
+
 ### 4.1 Transport time of the send path (0.5 h)
 
 - **Status:** Open.
@@ -597,7 +649,14 @@ is about 0.5 d of the total (5.3).
 - **Known:** timing within about 3 us. Limits: 64 sequences for each channel, 32 frames each,
   1 ms resolution. A sequence stops when the WebSocket closes. Planned in `ARCHITECTURE.md`,
   section 2.2.
-- **To do:** API methods and class methods for the sequences.
+  - The device has no call to change the data of a sequence. A new payload needs a new sequence
+    and a delete of the old one (three REST calls, with a pause between calls; the phase of the
+    frame starts again). So sequences fit constant frames and frames that change seldom.
+  - Idea, not tested: a rolling counter with a checksum can be one sequence with one frame for
+    each counter value (up to 32), `spacing_ms` = frame period.
+  - The REST calls for sequences must run in the worker of item 3.18, not in the send and read
+    loop.
+- **To do:** API methods and class methods for the sequences. The use in the plugin is item 3.21.
 - **Done when:** a cyclic frame from a sequence is measured on the bus.
 
 ### 5.5 Device info, time and PTP status (0.75 d, medium)
