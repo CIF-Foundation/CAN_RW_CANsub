@@ -105,6 +105,7 @@ AddOutputFilter chunkFilter
 			<Item Name="Test Same Channel.vi" Type="VI" URL="../Test Same Channel.vi"/>
 			<Item Name="Test Status Rate.vi" Type="VI" URL="../Test Status Rate.vi"/>
 			<Item Name="Test Streaming.vi" Type="VI" URL="../Test Streaming.vi"/>
+			<Item Name="Test Write Burst.vi" Type="VI" URL="../Test Write Burst.vi"/>
 		</Item>
 		<Item Name="CAN RW CANsub.lvclass" Type="LVClass" URL="../../CAN RW CANsub.lvclass"/>
 		<Item Name="CAN_RW_CORE.lvclass" Type="LVClass" URL="/&lt;vilib&gt;/CIF Foundation/CIF CAN RW Core/CAN_RW_CORE.lvclass"/>
