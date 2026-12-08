@@ -36,4 +36,6 @@
 	<Item Name="C_Encode_CAN_to_WS.vi" Type="VI" URL="../wrappers/C_Encode_CAN_to_WS.vi"/>
 	<Item Name="C_Decode_WS_To_CAN.vi" Type="VI" URL="../wrappers/C_Decode_WS_To_CAN.vi"/>
 	<Item Name="C_Send_Pong.vi" Type="VI" URL="../wrappers/C_Send_Pong.vi"/>
+	<Item Name="C_RX_State_Create.vi" Type="VI" URL="../wrappers/C_RX_State_Create.vi"/>
+	<Item Name="C_RX_State_Reset.vi" Type="VI" URL="../wrappers/C_RX_State_Reset.vi"/>
 </Library>
