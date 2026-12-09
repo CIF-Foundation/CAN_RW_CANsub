@@ -83,11 +83,18 @@ before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 | 3 | 3.19 | Frame rate tests not done: CAN FD frames, send rates between 500 and 1000/s | Open | LV (small) + Python (small) + Test | 2 h | 2 h | 0.5 d |
 | 3 | 3.20 | Multi-rate send test | Open | LV (small) + Test | 2 h | 2 h | 0.5 d |
 | 3 | 3.21 | Cyclic frames from the device in the combined plugin | Decision | LV + Test | 1.5 d | 1 d | 2.5 d |
+| 3 | 6.1 | Merge the classes `CANsub_Channel` and `CANsub_DirectChannel` | Decision | LV | 1 d | 0.5 d | 1 to 1.5 d |
 | 4 | 4.1 | Transport time of the send path | Open | Test | – | 0.5 h | 0.5 h |
 | 4 | 4.2 | Neutral default interface address | Open | LV (small) | 0.5 h | 0.5 h | 1 h |
 | 4 | 4.3 | `Last Error` in the CAN status | Open | C + LV | with 5.3 | with 5.3 | – |
 | 4 | 4.5 | Socket options on Windows | Open | LV | 0.5 d | 0.5 d (needs a Windows test) | 1 d |
 | 4 | 4.6 | PTP check in `Test Same Channel.vi` | Open | LV (small) + Test | 2 h | 1 h | 3 h |
+| 4 | 6.2 | C library version 2: states inside the library, direct decode to pcap | Open | C + LV + Build | not estimated (several days) | – | – |
+| 4 | 6.3 | Smaller `pcap out` buffer of the class | Open | LV (small) + Test | 1 h | 1 h | 2 h |
+| 4 | 6.4 | Status typedef with no strings in the read path | Open | LV | 0.5 d | 0.5 d | 1 d |
+| 4 | 6.5 | Benchmark code in the library | Decision | LV | not estimated | – | – |
+| 4 | 6.6 | Sample point and custom bit rate from the CIF port configuration | Decision | LV | not estimated | – | – |
+| 4 | 6.7 | CIF error pattern in the API, common and C wrapper libraries | Decision | LV | 1 d | 0.5 d | 1.5 to 2 d |
 | 5 | 5.1 | Hardware filter lists | Open | LV | 1 d | 0.5 d | 1.5 d |
 | 5 | 5.2 | `phy` options and read-back | Open | LV | 0.5 d | 0.5 d | 1 d |
 | 5 | 5.3 | Error frame type | Open | C (0.5 d) + LV (0.5 d) | 1 d | 0.5 d | 1.5 d |
@@ -732,6 +739,117 @@ is about 0.5 d of the total (5.3).
 - **Known:** not tested (B4).
 - **To do:** measure first, then design.
 - **Done when:** the behaviour is measured and written in `HANDOFF.md`.
+
+### 6.1 Merge the classes `CANsub_Channel` and `CANsub_DirectChannel` (1 to 1.5 d)
+
+- **Status:** Decision. From the review of the class pull request (2026-12-07). Question 5 to
+  the reviewer is open: two classes (CIF class and one API class) or one class.
+- **Why:** the parent `CANsub_Channel` has one child, `CANsub_DirectChannel`, with overrides. A
+  reader of the code does not see why (the reviewer asked).
+- **Known:** the parent was made for a second child, `CANsub_SharedChannel` (several plugins on
+  one channel, `ARCHITECTURE.md`). The combined plugin replaced that plan on 2026-11-24, so the
+  parent has no purpose. No performance problem is measured: 8 h run, full loop median 0.72 ms,
+  99 % 0.83 ms, loader memory constant. The cost of the dynamic dispatch alone is not measured.
+- **To do:** move the data and the VIs of `CANsub_DirectChannel` into `CANsub_Channel`, remove
+  the dynamic dispatch, relink all API VIs, the examples and the tests. Keep `CAN RW CANsub`
+  (CIF types) and the API class as two classes, unless the reviewer wants one.
+- **Done when:** there is one API class, and all API and class tests pass.
+
+### 6.2 C library version 2: states inside the library, direct decode to pcap (several days)
+
+- **Status:** Open. From the review of the class pull request (2026-12-07). Agreed as backlog.
+- **Why:** the reviewer wants no data copy between the two C calls of a read
+  (`csb_decode_ws_to_can`, then `csb_frames_to_pcap_range`), and a library instance with a
+  handle in place of state buffers that LabVIEW holds.
+- **Known:** the two steps exist because the API gives frames to callers with no CIF, and
+  because `Read.vi` returns at most `number to read` packets and keeps the other frames for the
+  next call. A combined function must keep those frames inside the library. The time of the
+  copy is not measured; the read path median is 0.36 ms and is set by the 0.5 ms send interval
+  of the device. Three more points go with this item, because they need the same change of the
+  C interface. First, `pending` (the bytes that `WS_Handshake.vi` read after the handshake):
+  today `Read_Poll.vi` examines it at each read (one **Empty Array?**), and it cannot move into
+  `Open.vi`, because the decoder needs frame arrays there; with the state inside the library,
+  `Open.vi` can give the bytes to the library. Second, the frame arrays for 1756 frames (about
+  140 kB for each object, derived) are not necessary with a direct decode. Third, the
+  generated wrapper library `CANsub_Codec.lvlib` is replaced.
+- **To do:** measure the copy time with the benchmark of the C library first. Then design the
+  interface (create, destroy, reset, push bytes, read packets with a limit and the ID lists),
+  the unit tests, the wrappers, the new library build for Linux and Windows, and the version
+  check.
+- **Done when:** the measurement shows the gain, or the item is closed with the measured value
+  as the reason.
+
+### 6.3 Smaller `pcap out` buffer of the class (2 h)
+
+- **Status:** Open. From the review of the class pull request ("a maximum for the pcap
+  output"). Analysis done 2026-12-09.
+- **Why:** each object holds `pcap out` with 154,528 bytes (1756 x 88), made in
+  `Initialize.vi`. A read uses much less.
+- **Known:** read from `cansub_codec.c`: `csb_frames_to_pcap_range` needs an output of
+  min(`max packets`, frames that remain) x 88 bytes, and `Read.vi` gives `number to read` as
+  `max packets`. So `number to read` x 88 bytes are sufficient: 4,048 bytes for the combined
+  plugin (46 packets), 5,632 bytes for the tests (64 packets). No C change is necessary. If the
+  buffer is too small, the C function gives an error and writes nothing. The saving is about
+  150 kB for each object; the frame arrays (about 140 kB) stay until item 6.2. `Initialize.vi`
+  does not know `number to read`, and a new input changes the interface that the plugin calls.
+- **To do:** `Initialize.vi` makes `pcap out` for 64 packets. `Read.vi` compares
+  `number to read` x 88 with the buffer size and makes a larger buffer only when necessary
+  (one allocation at the first read with a larger number, none after that). Test with
+  `number to read` 46, 64 and 200.
+- **Done when:** the tests pass with the three values and a run of the plugin shows no change
+  of the read path.
+
+### 6.4 Status typedef with no strings in the read path (1 d)
+
+- **Status:** Open. From the review of the class pull request (2026-12-07). Agreed as backlog,
+  low.
+- **Why:** `CANsub_Status.ctl` has strings (`api version`, and `source` in `last error`), and
+  `Read_Poll.vi` writes the status at each read.
+- **Known:** with no error the strings are empty or do not change. No allocation problem is
+  measured (loader memory constant in the 8 h run).
+- **To do:** move `api version` to a value that only the setup writes; keep an error code in
+  the status of the read path and the full error on the error wire.
+- **Done when:** the cluster that `Read_Poll.vi` writes has no string.
+
+### 6.5 Benchmark code in the library (not estimated)
+
+- **Status:** Decision. From the review of the class pull request (2026-12-07). The reviewer
+  must say which values he wants.
+- **Why:** a user of the class must be able to measure it with no special build.
+- **Known:** the combined plugin build 1.0.0.3 has one instrument: the duration of the status
+  call (Monitor Doubles). The C library has a benchmark for the codec functions.
+  `Test Same Channel.vi` gives the send time error and the read latency.
+- **To do:** agree on the values (for example the duration of `Read.vi` and `Write.vi`, the
+  number of encode passes), and on how they are switched on.
+- **Done when:** the agreed values can be read with no source change.
+
+### 6.6 Sample point and custom bit rate from the CIF port configuration (not estimated)
+
+- **Status:** Decision. From the review of the class pull request (2026-12-07). Question 6 to
+  the reviewer is open: where the utility that encodes and decodes the NI custom bit rate goes.
+- **Why:** the CIF port configuration can carry a sample point in the custom bit rate value.
+  The class does not read a sample point from that value today.
+- **Known:** `Make Config.vi` makes the bit rates and sample points of the API configuration,
+  and `C_Bit_Timing.vi` calculates the bit timing from them. Which sample points `Make
+  Config.vi` sets is not examined for this item. Item 5.2 (`phy` options and read-back) is related. Proposal to the reviewer: the
+  utility belongs in `CAN_RW_CORE`, so that all CAN hardware classes use the same one.
+- **To do:** after the utility is available: take the sample points from it in `Make Config.vi`.
+- **Done when:** a custom bit rate with a sample point gives that sample point on the device
+  (read back from `GET /api/can/{ch}/phy`).
+
+### 6.7 CIF error pattern in the API, common and C wrapper libraries (1.5 to 2 d)
+
+- **Status:** Decision. The class layer is done (commit `c004267`, errors 5301 to 5304 with
+  `Errors.ctl`, `Add Error CANsub.vi`, `Add Error CANsub Core.vi`). The reviewer was asked if
+  he wants the other libraries too.
+- **Why:** the reviewer asked for the CIF error VIs (`Errors_CIF_U.lvlib`).
+- **Known:** measured 2026-12-08: 29 calls of `Error Cluster From Error Code.vi` in 25 VIs of
+  `CANsub_API.lvlib`, `CANsub_Common.lvlib` and `CANsub_C.lvlib` (codes 5000 to 5207). These
+  libraries are used with no CIF (examples, C tests); `Errors_CIF_U.lvlib` there makes CIF
+  Utilities a dependency of them. Their errors go through the class with no change.
+- **To do:** if the reviewer wants it: one `Errors.ctl` and one pair of `Add Error` VIs for
+  each library, replace the 29 calls, run all API and class tests.
+- **Done when:** decided; if yes, no call of `Error Cluster From Error Code.vi` is left.
 
 ---
 
