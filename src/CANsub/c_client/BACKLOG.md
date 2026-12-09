@@ -87,6 +87,7 @@ before the decision is in `archive\2026-12-03_before_combined_plugin_only\`.
 | 4 | 4.2 | Neutral default interface address | Open | LV (small) | 0.5 h | 0.5 h | 1 h |
 | 4 | 4.3 | `Last Error` in the CAN status | Open | C + LV | with 5.3 | with 5.3 | – |
 | 4 | 4.5 | Socket options on Windows | Open | LV | 0.5 d | 0.5 d (needs a Windows test) | 1 d |
+| 4 | 4.6 | PTP check in `Test Same Channel.vi` | Open | LV (small) + Test | 2 h | 1 h | 3 h |
 | 5 | 5.1 | Hardware filter lists | Open | LV | 1 d | 0.5 d | 1.5 d |
 | 5 | 5.2 | `phy` options and read-back | Open | LV | 0.5 d | 0.5 d | 1 d |
 | 5 | 5.3 | Error frame type | Open | C (0.5 d) + LV (0.5 d) | 1 d | 0.5 d | 1.5 d |
@@ -610,6 +611,22 @@ is about 0.5 d of the total (5.3).
   only on Linux. `API_BUILD.md`, item B15.
 - **To do:** add `setsockopt` from `ws2_32.dll`.
 - **Done when:** a Windows test shows the options are set.
+
+### 4.6 PTP check in `Test Same Channel.vi` (3 h)
+
+- **Status:** Open. From the review of the class pull request (2026-12-07); decided 2026-12-08:
+  the manual check is in the VI description now, the subVI is this item.
+- **Why:** the send time error of the test is "bus time (device clock) minus planned time
+  (target clock)". With no common PTP master it shows the clock offset, and a reader of the
+  result can take that for a fault of the class (this occurred in the review).
+- **Known:** no VI of the repo calls `GET /api/time/ptp` today. The manual check is
+  `curl -m 5 -sk https://<host>/api/time/ptp; echo`. Item 5.5 (device info, time and PTP
+  status) needs the same call for the plugin.
+- **To do:** a subVI in `src\Tests\SubVIs` that calls `GET /api/time/ptp` one time before the
+  send loop and shows the PTP state and the offset on the front panel of the test. No call in
+  the send loop.
+- **Done when:** the test shows the PTP state and offset of the device, and a run with no PTP
+  master shows it clearly.
 
 ### 5.1 Hardware filter lists (1.5 d, low)
 
