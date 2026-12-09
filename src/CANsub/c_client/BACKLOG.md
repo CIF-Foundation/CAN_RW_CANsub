@@ -394,9 +394,19 @@ is about 0.5 d of the total (5.3).
     `Flatten XNET CAN to pcap CAN.vi`.
   - The folder `Grpc\CAN_Writer_CANsub_wrapper` and the event case labels `CanWriterNixnet ...`
     in the gRPC server.
+  - The one error of the plugin, `Invalid Interface` (code 500100, `Common\Typedef\Errors.ctl`,
+    `Common\SubVIs\Add Error Core.vi`), has the text of the template: "The configured interface
+    could not be found in the system. Refresh the interface list and check it is present." A
+    CANsub interface is a text `<host>/<channel>` and there is no interface list. The error is
+    called one time, in `Class\gRPC\gRPC Server.vi` (measured 2026-12-09). The error pattern
+    itself is correct (`Add Error.vi`, `Add Error Core.vi`, `Append Error Location.vi` of
+    `Errors_CIF_U.lvlib`); only the text is wrong.
 - **To do:** remove the items; replace the XNET frame VIs with the CANsub frame VIs of the class
-  repo; rename the folder and the labels.
-- **Done when:** the plugin and its tests load with no `CIF XNET CAN RW` package installed.
+  repo; rename the folder and the labels. For `Invalid Interface`: find the condition that
+  raises it in `gRPC Server.vi`; write a text for a CANsub interface, or remove the error if the
+  class error 5301 (`Interface Not Valid`) covers the condition (0.5 h).
+- **Done when:** the plugin and its tests load with no `CIF XNET CAN RW` package installed, and
+  no error text of the plugin refers to an interface list.
 
 ### 3.4 Clock pair for the CIF external clock, `Publish Clock` (1.5 d, design first)
 
