@@ -14,7 +14,7 @@ LabVIEW class that reads and writes CAN frames with CCS CANsub devices.
 ## Installation
 
 1. Install `CIF_Foundation_lib_CIF_CAN_RW_Core` 1.4.0.3 or later.
-2. Install the native `cansub_lv_wrapper` library for the target. See [`Installers/readme.md`](../Installers/readme.md).
+2. Install the native `libcansub_codec` library for the target. See [`Installers/readme.md`](../Installers/readme.md).
 3. Open **VI Package Manager (VIPM)**.
 4. Install `CIF_Foundation_lib_CAN_RW_CANsub` from your VIPM feed or local `.vip` file.
 5. Accept the Apache License 2.0 agreement when prompted.

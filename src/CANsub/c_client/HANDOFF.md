@@ -34,7 +34,7 @@ in `README.md`, "Where you are", and in `CIF_BUILD.md`, section 6.
 
 | Item |
 |---|
-| Native library name and install path (`libcansub_codec.so` in `/usr/local/lib` today; the repo skeleton expects `libcansub_lv_wrapper.so` in `/usr/lib/cif/`) |
+| Native library name (`libcansub_codec`; LabVIEW loads it from `/usr/lib/cif/libcansub_codec.so` on Linux and `C:\Program Files\CIF_Foundation\Libraries\libcansub_codec.dll` on Windows. The repo skeleton still expects `libcansub_lv_wrapper.so`) |
 | Answered 2026-11-23: all plugins that are loaded with an empty loader process name run in one LabVIEW process (the default plugin loader of the CIF Manager) |
 | Reader plugin repo and its pull request: not decided (`BACKLOG.md`, item 3.15) |
 
@@ -57,7 +57,7 @@ in `README.md`, "Where you are", and in `CIF_BUILD.md`, section 6.
 |---|---|
 | Device | CANsub.4, firmware 02.05.00, API 05.00, CH1 and CH2 connected with a loopback cable |
 | Target | NI PXIe-8862, NI Linux RT, LabVIEW 2025 |
-| Certificate and library on the target (since 2026-12-07, standard CIF places) | `/usr/lib/cif/cansub_root_cert.crt` and `/usr/lib/cif/libcansub_codec.so`. On Windows: `C:\Program Files\CIF_Foundation\Libraries\`. The installed plugin 1.0.0 and package 0.1.0.4 still use the old places (`/home/lvuser/`, `/usr/local/lib/`): keep the old files until the next package and plugin build |
+| Certificate and library | Linux and NI Linux RT: `/usr/lib/cif/cansub_root_cert.crt` and `/usr/lib/cif/libcansub_codec.so`. Windows: `C:\Program Files\CIF_Foundation\Libraries\cansub_root_cert.crt` and `C:\Program Files\CIF_Foundation\Libraries\libcansub_codec.dll`. LabVIEW loads these paths |
 | PTP client on the target (manual start, hardware mode) | `ptp4l -i eno0 -s -m` and `phc2sys -s eno0 -c CLOCK_REALTIME -w -m` |
 | PTP master | a PC with `ptp4l -H` and `phc2sys -s CLOCK_REALTIME -c <interface>`. For a latency test: no NTP on this PC during the session (`BACKLOG.md`, item 2.6) |
 | Bit rates used | 500 kbit/s nominal, 2 Mbit/s data, sample points 80 % |

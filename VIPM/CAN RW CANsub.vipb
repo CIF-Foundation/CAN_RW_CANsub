@@ -1,7 +1,7 @@
-<VI_Package_Builder_Settings Version="2020.1" Created_Date="2025-02-08 07:45:01" Modified_Date="2026-12-01 19:38:40" Creator="toddw" Comments="" ID="6c047f489d1ef4e8dec78869ea7ef5e6">
+<VI_Package_Builder_Settings Version="2020.1" Created_Date="2025-02-08 07:45:01" Modified_Date="2026-12-10 18:08:26" Creator="toddw" Comments="" ID="bf2d5a8041dba3b45dd9363f9e261536">
   <Library_General_Settings>
     <Package_File_Name>CIF_Foundation_lib_CAN_RW_CANsub</Package_File_Name>
-    <Library_Version>0.1.0.5</Library_Version>
+    <Library_Version>0.1.1.9</Library_Version>
     <Auto_Increment_Version>true</Auto_Increment_Version>
     <Library_Source_Folder>..\src</Library_Source_Folder>
     <Library_Output_Folder>..\..\builds\VIPM</Library_Output_Folder>
@@ -14,12 +14,11 @@
     <Product_Name>CIF CAN RW CANsub</Product_Name>
     <Was_Built>true</Was_Built>
     <Target>LabVIEW</Target>
-    <Package_LabVIEW_Save_Version>false</Package_LabVIEW_Save_Version>
-    <LabVIEW_Save_Version/>
   </Library_General_Settings>
   <Advanced_Settings>
     <Package_Dependencies>
       <Additional_External_Dependencies>cif_foundation_lib_cif_can_rw_core &gt;=1.4.0.3</Additional_External_Dependencies>
+      <Additional_External_Dependencies>cif_foundation_lib_cif_utilities &gt;=4.18.3.2</Additional_External_Dependencies>
     </Package_Dependencies>
     <Custom_Action_VIs>
       <Pre-Build_VI/>
@@ -31,15 +30,12 @@
     </Custom_Action_VIs>
     <VI_Package_Configuration_File>CAN RW CANsub.vipc</VI_Package_Configuration_File>
     <Description>
-      <One_Line_Description_Summary/>
-      <Description>Provide CANsub class for CAN read and write functions using CCS CANsub devices.</Description>
+      <One_Line_Description_Summary>Provide CANsub class for CAN read and write functions using CCS CANsub devices.</One_Line_Description_Summary>
+      <Description>Provide CANsub class for CAN read and write functions using CCS CANsub devices.  This provides the LabVIEW code for development.  A separate installer is needed for the dll.  That installer is available on the github release page.  </Description>
       <Copyright/>
       <Packager>DOME Automation</Packager>
-      <URL/>
-      <Release_Notes>0.1.0: first package for bench tests. Class CAN RW CANsub with the CANsub API, C wrapper, codec and common libraries. Not tested with the plugins yet.
-0.1.0.2: Update CAN Status makes one REST call in each second at most (to prevent overwhelming the device).
-0.1.0.3: a failed status call does not stop the channel (errors 5303, 5304); pause between the REST calls of the channel open.: 
-0.1.0.4: same-channel mode (Start Reader Writer, Reads In Loop)</Release_Notes>
+      <URL>https://github.com/CIF-Foundation/CAN_RW_CANsub</URL>
+      <Release_Notes/>
     </Description>
     <Destinations>
       <Toolkit_VIs>
@@ -121,7 +117,7 @@
         <Additional_Destination_Index>0</Additional_Destination_Index>
       </Destination_Overrides>
       <Destination_Overrides>
-        <Path>CANsub/c_client/examples</Path>
+        <Path>Tests/Test CAN RW CANsub.lvproj</Path>
         <Destination>1</Destination>
         <Additional_Destination>false</Additional_Destination>
         <Additional_Destination_Index>0</Additional_Destination_Index>
@@ -152,9 +148,6 @@
         <Path>CANsub/c_client/CANsub_C_Client.lvproj</Path>
       </Exclusions>
       <Exclusions>
-        <Path>Tests/Test CAN RW CANsub.lvproj</Path>
-      </Exclusions>
-      <Exclusions>
         <Path>.lvversion</Path>
       </Exclusions>
       <Exclusions>
@@ -177,6 +170,15 @@
       </Exclusions>
       <Exclusions>
         <Path>CANsub/common/COMMON_BUILD.md</Path>
+      </Exclusions>
+      <Exclusions>
+        <Path>CANsub/c_client/archive</Path>
+      </Exclusions>
+      <Exclusions>
+        <Path>CANsub/c_client/BACKLOG.md</Path>
+      </Exclusions>
+      <Exclusions>
+        <Path>Accessors/.gitkeep</Path>
       </Exclusions>
       <Place_Folder_Contents>
         <Path/>
@@ -368,7 +370,7 @@
         <Path>..\src\Utilities\Update CAN Status.vi</Path>
         <VI_Title/>
       </Items_Data>
-      <GUID>46F9DFCD34504C41DDD7FCE33E6565BA</GUID>
+      <GUID>11013426874743E1A34081DC7CC86359</GUID>
     </Functions_Palette_Data>
   </Library_Palette_Definition>
 </VI_Package_Builder_Settings>

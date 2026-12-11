@@ -6,6 +6,18 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" CANSUB_LV_VERSION)
+string(STRIP "${CANSUB_LV_VERSION}" CANSUB_LV_VERSION)
+if(NOT CANSUB_LV_VERSION MATCHES "^([0-9]+)\\.([0-9]+)\\.([0-9]+)\\.([0-9]+)$")
+    message(FATAL_ERROR "src/Wrapper/VERSION must be major.minor.patch.build, got '${CANSUB_LV_VERSION}'")
+endif()
+set(CANSUB_LV_VERSION_MAJOR "${CMAKE_MATCH_1}")
+set(CANSUB_LV_VERSION_MINOR "${CMAKE_MATCH_2}")
+set(CANSUB_LV_VERSION_PATCH "${CMAKE_MATCH_3}")
+set(CANSUB_LV_VERSION_BUILD "${CMAKE_MATCH_4}")
+math(EXPR CANSUB_LV_VERSION_PACKED
+    "(${CANSUB_LV_VERSION_MAJOR} << 24) | (${CANSUB_LV_VERSION_MINOR} << 16) | (${CANSUB_LV_VERSION_PATCH} << 8) | ${CANSUB_LV_VERSION_BUILD}")
+
 add_library(cansub_lv_wrapper SHARED
     src/cansub_lv.cpp
 )
@@ -15,16 +27,31 @@ target_include_directories(cansub_lv_wrapper
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 )
 
-target_compile_definitions(cansub_lv_wrapper PRIVATE CANSUB_LV_BUILD)
+target_compile_definitions(cansub_lv_wrapper PRIVATE
+    CANSUB_LV_BUILD
+    CANSUB_LV_VERSION_PACKED=${CANSUB_LV_VERSION_PACKED}
+)
 
 set_target_properties(cansub_lv_wrapper PROPERTIES
-    OUTPUT_NAME cansub_lv_wrapper
     CXX_VISIBILITY_PRESET hidden
     VISIBILITY_INLINES_HIDDEN ON
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
     ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
 )
+
+if(WIN32)
+    # cansub_lv_wrapper-1.0.0.0.dll. The installers do not package this placeholder.
+    set_target_properties(cansub_lv_wrapper PROPERTIES
+        OUTPUT_NAME "cansub_lv_wrapper-${CANSUB_LV_VERSION}"
+    )
+else()
+    # libcansub_lv_wrapper.so.1.0.0.0. The installers do not package this placeholder.
+    set_target_properties(cansub_lv_wrapper PROPERTIES
+        VERSION "${CANSUB_LV_VERSION}"
+        SOVERSION "${CANSUB_LV_VERSION}"
+    )
+endif()
 
 if(MSVC)
     target_compile_options(cansub_lv_wrapper PRIVATE /W4)

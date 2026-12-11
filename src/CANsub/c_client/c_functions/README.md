@@ -13,8 +13,8 @@ The build runs on Linux x86-64 (a Linux PC or WSL) with `gcc`, `make` and Python
 
 | Binary | For | Where it must be |
 |---|---|---|
-| `libcansub_codec.so` | NI Linux RT x64 target (and desktop Linux) | on the target: `/usr/local/lib/`, then `ldconfig` |
-| `libcansub_codec.dll` | LabVIEW on Windows x64 (development PC) | next to the codec VIs: `src\CANsub\c_client\codec_vis\VIs\`. The VI package takes it from there and installs it with the VIs |
+| `libcansub_codec.so` | NI Linux RT x64 target (and desktop Linux) | `/usr/lib/cif/libcansub_codec.so`, then `ldconfig` |
+| `libcansub_codec.dll` | LabVIEW on Windows x64 | `C:\Program Files\CIF_Foundation\Libraries\libcansub_codec.dll` |
 
 **1. Build and test (Linux, in this folder)**
 
@@ -38,14 +38,14 @@ cd /home/admin/csb_dist
 chmod +x *_static
 sha256sum -c SHA256SUMS
 ./test_cansub_codec_static                 # ALL PASS
-cp libcansub_codec.so /usr/local/lib/ && ldconfig
+cp libcansub_codec.so /usr/lib/cif/ && ldconfig
 ```
 
 **3. The `.dll` on Windows** (PowerShell, in `wizard\`)
 
 ```
 .\test_cansub_codec_win.exe                # the C checks against the DLL
-Copy-Item libcansub_codec.dll ..\..\codec_vis\VIs\ -Force
+Copy-Item libcansub_codec.dll "C:\Program Files\CIF_Foundation\Libraries\" -Force
 ```
 
 **4. Check from LabVIEW:** `tests\Test_C_Smoke.vi` must show version **66304** (1.3.0) on Windows
@@ -120,7 +120,7 @@ sha256sum -c SHA256SUMS                    # 4 x OK: the copy is complete
 ./test_cansub_codec_static                 # 2221 checks, 0 failures / ALL PASS
 python3 crosscheck.py ./libcansub_codec.so # CROSSCHECK PASS: the .so itself loads and works here
 ./bench_cansub_codec_static --fifo 80      # timing under SCHED_FIFO + mlockall (see below)
-cp libcansub_codec.so /usr/local/lib/ && ldconfig
+cp libcansub_codec.so /usr/lib/cif/ && ldconfig
 ```
 `crosscheck.py` is the check that the **shared library** loads on this target (ctypes → `dlopen`,
 the same way LabVIEW loads it). The bit-timing part needs python-can; run it in `cansub-venv`, or
@@ -170,7 +170,7 @@ report.
 ## Calling from LabVIEW (Call Library Function Node)
 
 Same for every function:
-- **Function** tab: Library name or path = `/usr/local/lib/libcansub_codec.so` (full path, with the
+- **Function** tab: Library name or path = `/usr/lib/cif/libcansub_codec.so` (full path, with the
   leading `/`). Or, after `ldconfig`, just `libcansub_codec.so` with **no** leading `/`.
   Calling convention **C**. Thread **Run in any thread** (all functions are thread-safe).
 - **Parameters** tab, by C type:

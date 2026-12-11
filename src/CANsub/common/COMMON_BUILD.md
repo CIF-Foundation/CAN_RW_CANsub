@@ -35,8 +35,9 @@ No document and no VI contains a fixed IP address:
 
 - Folder: `C:\Dev\CANSub\labview\common\`. Library: `CANsub_Common.lvlib` in that folder. Both
   projects add the library under the RT target.
-- `cansub_root_cert.crt` is in this folder, as a reference copy. On the target it is
-  `/home/lvuser/cansub_root_cert.crt`.
+- `cansub_root_cert.crt` is in this folder, as a reference copy. LabVIEW loads
+  `/usr/lib/cif/cansub_root_cert.crt` on Linux and NI Linux RT, and
+  `C:\Program Files\CIF_Foundation\Libraries\cansub_root_cert.crt` on Windows.
 - The rules for byte data, error terminals and string constants with `\r\n` are the same as in
   the native build doc ("Common rules"). In short:
   - byte data is a **U8 array** (strings only at TCP Write and in the HTTP text);
@@ -96,7 +97,7 @@ No document and no VI contains a fixed IP address:
 | `HTTP_Method.ctl` | enum `GET`, `PUT`, `POST`, `DELETE` | C1 |
 | `REST_Phase.ctl` | enum `before_ws`, `after_ws` | C2 |
 | `Bit_Timing.ctl` | cluster (all U16): `brp`, `seg1`, `seg2`, `sjw`, `data brp`, `data seg1`, `data seg2`, `data sjw` | C2, the bit-timing VIs |
-| `CANsub_connection.ctl` (lowercase "c", kept on purpose) | cluster: `host` (String, empty), `channel` (U8, 2), `cert path` (Path, `/home/lvuser/cansub_root_cert.crt`) | S4 test, later `CANsub_Config.ctl` (API) |
+| `CANsub_connection.ctl` (lowercase "c", kept on purpose) | cluster: `host` (String, empty), `channel` (U8, 2), `cert path` (Path, `/usr/lib/cif/cansub_root_cert.crt` on the target) | S4 test, later `CANsub_Config.ctl` (API) |
 | `CANsub_Bit_Rates.ctl` | cluster: `nominal bit rate` (U32, 500000), `nominal sample point` (DBL, 80 %), `data bit rate` (U32, 2000000), `data sample point` (DBL, 80 %) | S4 test (→ W9 `C_Bit_Timing`), later `CANsub_Config.ctl` |
 
 **Native only:** `HDLC_State.ctl` and `WS_State.ctl` stay in `labview\native_client\Typedefs\`.
@@ -132,7 +133,7 @@ Connector: `client handle` (in), `method` (enum typedef `HTTP_Method.ctl`: `GET`
 `DELETE`), `url` (string), `body` (string), `error in` → `client handle out`, `status` (I32),
 `response` (string), `error out`.
 
-1. **Case Structure** on `method`. In each case, use one HTTP Client VI. Wire `client handle`,
+1. **Case Structure** on `method`. In each case, use one VI from `LabVIEWHTTPClient.lvlib` (`vi.lib\httpClient`). Wire `client handle`,
    `url`, timeout `5000`, `error in`:
    - `GET` → **GET.vi**. `DELETE` → **DELETE.vi**.
    - `PUT` → **PUT.vi** (polymorphic instance **PUTBuffer**), `buffer` = `body`.

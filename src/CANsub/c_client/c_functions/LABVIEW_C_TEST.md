@@ -120,7 +120,7 @@ then does not break the callers.
 **P1 `Test_C_Smoke.vi`** (passed 2026-10-30): W1; W2 with `31 32 … 39` ("123456789"); W9 with
 the defaults. Expected: version **65792** with library 1.1.0, **66048** after the 1.2.0 update, sizes **4112** / **16432**, max frames **1171**, CRC
 **CBF43926**, timing **2, 63, 16, 16, 2, 15, 4, 4**, sample points 80 / 80, no error. If it does
-not run: error 7 or 13 = the library did not load (check `/usr/local/lib/libcansub_codec.so` and
+not run: error 7 or 13 = the library did not load (check `/usr/lib/cif/libcansub_codec.so` and
 the Linux frame of `CANsub_Codec_LibPath.vi`).
 
 ## 6. Row 3: helper, codec wrappers W3–W8, test P2

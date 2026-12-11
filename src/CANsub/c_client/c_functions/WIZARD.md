@@ -151,9 +151,8 @@ one state buffer per loop), error checking **Default**.
 
 ## 5. Library path: static name or path on the diagram (decide by measurement)
 
-**Decision (2026-10-28):** on the target, the `.so` lives in **`/usr/local/lib`**,
-installed once for all plugins (README, "Deploy"). On Windows (editing and desktop tests), the
-DLL lives in `codec_vis\VIs\`, next to the generated VIs; commit it there (about 30 KB).
+LabVIEW loads `/usr/lib/cif/libcansub_codec.so` on Linux and NI Linux RT, and
+`C:\Program Files\CIF_Foundation\Libraries\libcansub_codec.dll` on Windows.
 
 Two ways to tell a CLFN where the library is:
 
@@ -176,17 +175,14 @@ target.** A has no Windows desktop use; B works in both contexts.
 Connector: → `lib path` (path). No error terminals.
 
 **Conditional Disable Structure**, two frames:
-- **`OS == "Linux"`** (the PXIe): path constant **`/usr/local/lib/libcansub_codec.so`** → `lib path`.
-- **Default** (Windows): **Current VI's Path** → **Strip Path** → **Build Path** (name
-  `libcansub_codec.dll`) → `lib path`.
+- **`OS == "Linux"`** (the PXIe): path constant **`/usr/lib/cif/libcansub_codec.so`** → `lib path`.
+- **Default** (Windows): path constant **`C:\Program Files\CIF_Foundation\Libraries\libcansub_codec.dll`** → `lib path`.
 
 **[verify]** the symbol and its value in LabVIEW 2025: right-click the structure → Edit
 Condition; NI Linux RT targets should list `OS` = `Linux`. If not, use `TARGET_TYPE == "RT"`.
 
-Settings: Preallocated clone, **Inline** on, debugging off, auto error handling off. Inline
-matters: on the PXIe the VI then becomes a constant in its caller. When inlined, Current VI's
-Path gives the **caller's** path; every caller is in `codec_vis\VIs\`, so the Windows result is the
-same.
+Settings: Preallocated clone, **Inline** on, debugging off, auto error handling off. Both frames
+are absolute path constants, so inlining does not change the path.
 
 ### 5.2 Test `Test_CLFN_Path_Cost.vi` (folder `c_client\tests\`, under the **PXIe target**)
 
@@ -247,10 +243,10 @@ The 18 existing functions are unchanged: their generated VIs stay as they are. A
 ones.
 
 1. **Target:** copy the new `dist\` and run it (`README.md`, "Deploy"): `1612 checks` ALL PASS,
-   `CROSSCHECK PASS` (now with a CIF line), then `cp libcansub_codec.so /usr/local/lib/ &&
+   `CROSSCHECK PASS` (now with a CIF line), then `cp libcansub_codec.so /usr/lib/cif/ &&
    ldconfig`. Restart the LabVIEW application on the target.
 2. **Windows:** `wizard\test_cansub_codec_win.exe` → ALL PASS (1612). Copy the new
-   `wizard\libcansub_codec.dll` over `codec_vis\VIs\libcansub_codec.dll`.
+   `wizard\libcansub_codec.dll` to `C:\Program Files\CIF_Foundation\Libraries\`.
 3. **Wizard**, same settings as section 3, header `wizard\cansub_codec_lv.h` (regenerated), and on
    the Functions page select **only** `csb_frames_to_pcap`, `csb_encode_pcap_to_ws`,
    `csb_pcap_max_bytes`. Same library `CANsub_Codec.lvlib`, folder `codec_vis\`.
@@ -274,10 +270,10 @@ The 21 existing functions are unchanged: their generated VIs stay as they are. A
 one.
 
 1. **Target:** copy the new `dist\` and run it (`README.md`, "Deploy"): `2221 checks` ALL PASS,
-   `CROSSCHECK PASS` (now with a "range" line), then `cp libcansub_codec.so /usr/local/lib/ &&
+   `CROSSCHECK PASS` (now with a "range" line), then `cp libcansub_codec.so /usr/lib/cif/ &&
    ldconfig`. Restart the LabVIEW application on the target.
 2. **Windows:** `wizard\test_cansub_codec_win.exe` → ALL PASS (2221). Copy the new
-   `wizard\libcansub_codec.dll` over `codec_vis\VIs\libcansub_codec.dll`.
+   `wizard\libcansub_codec.dll` to `C:\Program Files\CIF_Foundation\Libraries\`.
 3. **Wizard**, same settings as section 3, header `wizard\cansub_codec_lv.h` (regenerated), and on
    the Functions page select **only** `csb_frames_to_pcap_range`. Same library
    `CANsub_Codec.lvlib`, folder `codec_vis\`.

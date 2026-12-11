@@ -1,2 +1,3 @@
 #!/bin/sh
-unlink /usr/lib/libcansub_lv_wrapper.so
+rm -f /usr/lib/cif/libcansub_codec.so
+rm -f /usr/lib/libcansub_codec.so
