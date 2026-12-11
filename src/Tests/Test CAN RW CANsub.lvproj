@@ -16,8 +16,8 @@
 		<Item Name="Dependencies" Type="Dependencies"/>
 		<Item Name="Build Specifications" Type="Build"/>
 	</Item>
-	<Item Name="Monroe-PXIe-8862" Type="RT PXI Chassis">
-		<Property Name="alias.name" Type="Str">Monroe-PXIe-8862</Property>
+	<Item Name="RT_PXI" Type="RT PXI Chassis">
+		<Property Name="alias.name" Type="Str">RT_PXI</Property>
 		<Property Name="alias.value" Type="Str">192.168.0.42</Property>
 		<Property Name="CCSymbols" Type="Str">TARGET_TYPE,RT;OS,Linux;CPU,x64;</Property>
 		<Property Name="host.ResponsivenessCheckEnabled" Type="Bool">true</Property>
@@ -107,13 +107,33 @@ AddOutputFilter chunkFilter
 			<Item Name="Test Streaming.vi" Type="VI" URL="../Test Streaming.vi"/>
 			<Item Name="Test Write Burst.vi" Type="VI" URL="../Test Write Burst.vi"/>
 		</Item>
-		<Item Name="CAN RW CANsub.lvclass" Type="LVClass" URL="../../CAN RW CANsub.lvclass"/>
-		<Item Name="CAN_RW_CORE.lvclass" Type="LVClass" URL="/&lt;vilib&gt;/CIF Foundation/CIF CAN RW Core/CAN_RW_CORE.lvclass"/>
-		<Item Name="CANsub_API.lvlib" Type="Library" URL="../../CANsub/c_client/api/CANsub_API.lvlib"/>
-		<Item Name="CANsub_C.lvlib" Type="Library" URL="../../CANsub/c_client/CANsub_C.lvlib"/>
-		<Item Name="CANsub_Codec.lvlib" Type="Library" URL="../../CANsub/c_client/codec_vis/CANsub_Codec.lvlib"/>
-		<Item Name="CANsub_Common.lvlib" Type="Library" URL="../../CANsub/common/CANsub_Common.lvlib"/>
-		<Item Name="Dependencies" Type="Dependencies"/>
+		<Item Name="Dependencies" Type="Dependencies">
+			<Item Name="vi.lib" Type="Folder">
+				<Item Name="CAN_RW_CORE.lvclass" Type="LVClass" URL="/&lt;vilib&gt;/CIF Foundation/CIF CAN RW Core/CAN_RW_CORE.lvclass"/>
+				<Item Name="Check if File or Folder Exists.vi" Type="VI" URL="/&lt;vilib&gt;/Utility/libraryn.llb/Check if File or Folder Exists.vi"/>
+				<Item Name="Clear Errors.vi" Type="VI" URL="/&lt;vilib&gt;/Utility/error.llb/Clear Errors.vi"/>
+				<Item Name="DataTypes_CIF_U.lvlib" Type="Library" URL="/&lt;vilib&gt;/CIF Foundation/CIF Utilities/Datatypes/DataTypes_CIF_U.lvlib"/>
+				<Item Name="Error Cluster From Error Code.vi" Type="VI" URL="/&lt;vilib&gt;/Utility/error.llb/Error Cluster From Error Code.vi"/>
+				<Item Name="Errors_CIF_U.lvlib" Type="Library" URL="/&lt;vilib&gt;/CIF Foundation/CIF Utilities/Errors/Errors_CIF_U.lvlib"/>
+				<Item Name="High Resolution Relative Seconds.vi" Type="VI" URL="/&lt;vilib&gt;/Utility/High Resolution Relative Seconds.vi"/>
+				<Item Name="LabVIEWHTTPClient.lvlib" Type="Library" URL="/&lt;vilib&gt;/httpClient/LabVIEWHTTPClient.lvlib"/>
+				<Item Name="NI_FileType.lvlib" Type="Library" URL="/&lt;vilib&gt;/Utility/lvfile.llb/NI_FileType.lvlib"/>
+				<Item Name="NI_PackedLibraryUtility.lvlib" Type="Library" URL="/&lt;vilib&gt;/Utility/LVLibp/NI_PackedLibraryUtility.lvlib"/>
+				<Item Name="Path To Command Line String.vi" Type="VI" URL="/&lt;vilib&gt;/AdvancedString/Path To Command Line String.vi"/>
+				<Item Name="PathToUNIXPathString.vi" Type="VI" URL="/&lt;vilib&gt;/Platform/CFURL.llb/PathToUNIXPathString.vi"/>
+				<Item Name="pcap_Parse_Build_CIF.lvclass" Type="LVClass" URL="/&lt;vilib&gt;/CIF Foundation/CIF PCAP Parse and Build/pcap_Parse_Build_CIF.lvclass"/>
+				<Item Name="TCP Get Raw Net Object.vi" Type="VI" URL="/&lt;vilib&gt;/Utility/tcp.llb/TCP Get Raw Net Object.vi"/>
+				<Item Name="Time_CIF_U.lvlib" Type="Library" URL="/&lt;vilib&gt;/CIF Foundation/CIF Utilities/Time/Time_CIF_U.lvlib"/>
+			</Item>
+			<Item Name="CAN RW CANsub.lvclass" Type="LVClass" URL="../../CAN RW CANsub.lvclass"/>
+			<Item Name="CANsub_API.lvlib" Type="Library" URL="../../CANsub/c_client/api/CANsub_API.lvlib"/>
+			<Item Name="CANsub_C.lvlib" Type="Library" URL="../../CANsub/c_client/CANsub_C.lvlib"/>
+			<Item Name="CANsub_Codec.lvlib" Type="Library" URL="../../CANsub/c_client/codec_vis/CANsub_Codec.lvlib"/>
+			<Item Name="CANsub_Common.lvlib" Type="Library" URL="../../CANsub/common/CANsub_Common.lvlib"/>
+			<Item Name="kernel32.dll" Type="Document" URL="kernel32.dll">
+				<Property Name="NI.PreserveRelativePath" Type="Bool">true</Property>
+			</Item>
+		</Item>
 		<Item Name="Build Specifications" Type="Build"/>
 	</Item>
 </Project>

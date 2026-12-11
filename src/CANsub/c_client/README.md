@@ -50,8 +50,8 @@ built yet: `API_BUILD.md` section 6 (backlog).
 
 | Item | Where | Check |
 |---|---|---|
-| `libcansub_codec.so` 1.2.0 or newer | `/usr/local/lib/` (S1, "Deploy" in `c_functions\README.md`) | `Open` gives **5204** if it is missing or too old |
-| `cansub_root_cert.crt` | `/home/lvuser/cansub_root_cert.crt` (copy in `..\common\`) | `config.connection.cert path` |
+| `libcansub_codec.so` 1.2.0 or newer | `/usr/lib/cif/libcansub_codec.so` (S1, "Deploy" in `c_functions\README.md`). On Windows: `C:\Program Files\CIF_Foundation\Libraries\libcansub_codec.dll` | `Open` gives **5204** if it is missing or too old |
+| `cansub_root_cert.crt` | `/usr/lib/cif/cansub_root_cert.crt` (copy in `..\common\`). On Windows: `C:\Program Files\CIF_Foundation\Libraries\cansub_root_cert.crt` | `config.connection.cert path` |
 | PTP client (only if you compare `t_dev` with the PXIe clock) | "Bench settings" below | S4 `skew` ≈ 0.5 ms |
 
 **2. Add to your LabVIEW project** (under the RT target): `api\CANsub_API.lvlib`,
@@ -163,8 +163,8 @@ labview\
    - in it, **New → Type Definition** `C_State.ctl` = U8 array (save it in `labview\c_client\`).
 4. **Prerequisites.** These are already confirmed on this target (native build doc, step 0.7). Only
    check that nothing changed:
-   - **HTTP Client with SSL Support** installed on the target (NI MAX); without it you get error 7.
-   - `cansub_root_cert.crt` at `/home/lvuser/cansub_root_cert.crt`.
+   - `LabVIEWHTTPClient.lvlib` on the target. Those VIs load `libni_httpClient.so`, installed by `ni-labview-http-client` (HTTP Client with SSL Support). Without that library you get error 7. The RT package depends on `ni-labview-http-client`.
+   - `cansub_root_cert.crt` at `/usr/lib/cif/cansub_root_cert.crt`.
    - The CLFN to `libc.so.6` (no leading `/`) works: you use it again in C4.
 5. Deploy an empty VI from the new project and run it.
 
@@ -180,7 +180,7 @@ it needs only glibc ≥ 2.14 and baseline x86-64, and imports only `memcpy`, `me
    - `./test_cansub_codec_static` (ALL PASS);
    - `python3 crosscheck.py ./libcansub_codec.so` (CROSSCHECK PASS);
    - `./bench_cansub_codec_static --fifo 80` (the RT timing);
-   - `cp libcansub_codec.so /usr/local/lib/ && ldconfig`.
+   - `cp libcansub_codec.so /usr/lib/cif/ && ldconfig`.
 
 This is test **P0**. After any library rebuild: copy the `.so` again, `ldconfig`, restart the
 LabVIEW application on the target.

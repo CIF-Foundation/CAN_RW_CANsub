@@ -289,8 +289,8 @@ use the **source libraries** directly (`CANsub_API.lvlib`, `CANsub_C.lvlib`,
 | `CANsub_API.lvlib` and its dependencies | Source libraries from the repo, added to each project that uses them (C client project, the CIF plugin project). Access scopes stay **Public** (tests and applications may call the L1 VIs; the rule "plugins call only L2" is a code-review rule, not enforced by scope). |
 | CIF plugin | Its own project; it adds the source libraries. If CIF requires the plugin itself to be built as a packed library, the API is compiled **into** that plugin build (each plugin then has its own copy: fine, because one channel has one owner). **[verify]** in the CIF ticket with the plugin template. |
 | Caution | A library can be open in only one project at a time: close `CANsub_C_Client.lvproj` before opening the CIF project. |
-| `libcansub_codec.so` | Deployed to `/usr/local/lib/` on each target. `Open` checks `csb_version()` ≥ the version the API needs (error 5204). |
-| `cansub_root_cert.crt` | `/home/lvuser/cansub_root_cert.crt` (path in the config) |
+| `libcansub_codec.so` | `/usr/lib/cif/libcansub_codec.so` on Linux and NI Linux RT. On Windows, `C:\Program Files\CIF_Foundation\Libraries\libcansub_codec.dll`. `Open` checks `csb_version()` ≥ the version the API needs (error 5204). |
+| `cansub_root_cert.crt` | `/usr/lib/cif/cansub_root_cert.crt` on Linux and NI Linux RT. On Windows, `C:\Program Files\CIF_Foundation\Libraries\cansub_root_cert.crt` |
 | Versioning | By git commit of the repo (no separate API build number). The API states the minimum C library version it needs. |
 
 **Planned additions to the C library (version 1.2)**, needed by the API:

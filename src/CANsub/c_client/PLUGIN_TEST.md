@@ -382,7 +382,7 @@ python /home/admin/cansub_send.py --channel 192.168.0.49@1 --count 50 --period-m
 | Deploy error or broken Run arrow | Record the Error List text. Do not change code |
 | `Channel Read Write.vi` stops at once with an error | Record the error code and text. The usual cause is the gRPC address |
 | Error 5301 | The plugin got an `RX Interface` that is not `<host>/<channel>`. A configuration file on the PXIe has a different value than the default `192.168.0.49/2` |
-| Error 5004 or a TLS error | The certificate `/home/lvuser/cansub_root_cert.crt` or the network path to the device |
+| Error 5004 or a TLS error | The certificate `/usr/lib/cif/cansub_root_cert.crt` on the target (`C:\Program Files\CIF_Foundation\Libraries\cansub_root_cert.crt` on Windows), or the network path to the device |
 | Run 2: no frames, no error | Do the `curl` command for channel 1 and channel 2 and record the two results |
 
 ### Record after the test

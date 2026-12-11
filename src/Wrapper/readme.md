@@ -1,6 +1,6 @@
 # CANsub LabVIEW wrapper
 
-This CMake project builds the native library LabVIEW loads for CCS CANsub devices (`cansub_lv_wrapper`).
+This CMake project builds a placeholder library (`cansub_lv_wrapper`). LabVIEW and the installers use `libcansub_codec` from `src/CANsub/c_client/c_functions`.
 
 Run CMake from this directory (`src/Wrapper`).
 
@@ -27,13 +27,15 @@ cmake -S . -B build -A x64
 cmake --build build --config Release
 ```
 
+The version comes from `VERSION` in this directory (`major.minor.patch.build`). The DLL name includes that version.
+
 Output:
 
 ```text
-build\bin\cansub_lv_wrapper.dll
+build\bin\cansub_lv_wrapper-1.0.0.0.dll
 ```
 
-Copy `cansub_lv_wrapper.dll` to `Installers\Windows\resource\` before running `Installers\Windows\build_nsis.bat`. The DLL is gitignored.
+This placeholder is not what the installers ship. Those packages install `libcansub_codec` from `src/CANsub/c_client/c_functions`. See [`Installers/readme.md`](../../Installers/readme.md). The DLL is gitignored.
 
 A debug build (`cmake --build build --config Debug`) writes to the same `build\bin\` folder and should not be installed on a target.
 
@@ -45,37 +47,21 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
+The version comes from `VERSION` in this directory. The shared object name includes that version.
+
 Output:
 
 ```text
-build/bin/libcansub_lv_wrapper.so
+build/bin/libcansub_lv_wrapper.so.1.0.0.0
 ```
 
-That `.so` is for the OS and architecture you built on (typically `x86_64` glibc Linux). Use it for the Ubuntu `.deb`. Copy it to:
-
-```text
-Installers/lv_cansub_deb/usr/lib/cif/libcansub_lv_wrapper.so
-```
-
-then run `bash Installers/build_deb.sh`. See [`Installers/readme.md`](../../Installers/readme.md).
+That `.so` is for the OS and architecture you built on (typically `x86_64` glibc Linux). The `.deb` and `.ipk` packages do not use it. They install `libcansub_codec.so` built by `make` in `src/CANsub/c_client/c_functions`. See [`Installers/readme.md`](../../Installers/readme.md).
 
 ### LabVIEW RT (IPK)
 
 The RT package architecture is `core2-64`. The `.so` inside the IPK must be built for NI Linux RT.
 
-Place `libcansub_lv_wrapper.so` at:
-
-```text
-Installers/lv_cansub_ipk/usr/lib/cif/libcansub_lv_wrapper.so
-```
-
-or point the IPK build at a CMake output:
-
-```bash
-SO_SOURCE=src/Wrapper/build/bin/libcansub_lv_wrapper.so bash Installers/build_lv_cansub_ipk.sh
-```
-
-From Windows, `Installers\build_lv_cansub_ipk.bat` runs that script through WSL. A desktop Linux `.so` will not load on RT unless you have confirmed the ABIs match.
+The RT package is built from `libcansub_codec.so`, not from this library. See [`Installers/readme.md`](../../Installers/readme.md). A desktop Linux build of this C++ wrapper will not load on RT unless you have confirmed the ABIs match.
 
 ## Verify
 
@@ -89,7 +75,7 @@ Linux:
 
 ```bash
 ./build/bin/cansub_lv_smoke
-file build/bin/libcansub_lv_wrapper.so
+file build/bin/libcansub_lv_wrapper.so.1.0.0.0
 ```
 
-`cansub_lv_smoke` prints `cansub_lv_wrapper 1.0.0.0`. `file` should report a 64-bit shared object.
+`cansub_lv_smoke` prints `cansub_lv_wrapper` and the four numbers from `VERSION`. `file` should report a 64-bit shared object. On Linux, `file` the versioned `.so` (`libcansub_lv_wrapper.so.1.0.0.0`).

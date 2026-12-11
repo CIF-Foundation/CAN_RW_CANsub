@@ -1,4 +1,12 @@
 #!/bin/sh
-chmod 777 /usr/lib/cif/libcansub_lv_wrapper.so
-ln -sfn /usr/lib/cif/libcansub_lv_wrapper.so /usr/lib/libcansub_lv_wrapper.so
+lib=$(ls /usr/lib/cif/libcansub_codec.so.* 2>/dev/null | head -n 1)
+if [ -z "$lib" ] || [ ! -f "$lib" ]; then
+  echo "lv-cansub: versioned library not found in /usr/lib/cif" >&2
+  exit 1
+fi
+chmod 755 "$lib"
+chmod 644 /usr/lib/cif/cansub_root_cert.crt
+ln -sfn "$(basename "$lib")" /usr/lib/cif/libcansub_codec.so
+ln -sfn /usr/lib/cif/libcansub_codec.so /usr/lib/libcansub_codec.so
+rm -f /usr/lib/cif/libcansub_lv_wrapper.so /usr/lib/libcansub_lv_wrapper.so
 ldconfig
